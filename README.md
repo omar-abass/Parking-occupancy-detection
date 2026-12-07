@@ -194,7 +194,7 @@ jupyter notebook
 ## Authors
 
 - **Omar Abass**: [@omar-abass](https://github.com/omar-abass)
-- **Mahmoud Sayed**: 
+- **Mahmoud Sayed**: [@Mahmoud7111](https://github.com/Mahmoud7111)
 
 ## Acknowledgments
 
