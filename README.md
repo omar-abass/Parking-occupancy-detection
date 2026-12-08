@@ -111,9 +111,10 @@ Parking-occupancy-detection/
 ├── WORK_SPLIT.md
 ├── requirements.txt
 ├── .gitignore
-├── data/                   crops and crops.csv (not tracked by Git)
+├── data/                   not tracked by Git
 │   ├── crops/              spot images saved as PNG
-│   └── crops.csv           one row per crop: path, lot, date, weather, label
+│   ├── crops.csv           one row per crop: path, lot, date, weather, label
+│   └── huggingface/        PKLot download (~4 GB), created by the fetch script
 ├── notebooks/
 │   ├── 01_load_and_check.ipynb
 │   ├── 02_build_crops.ipynb
@@ -132,6 +133,8 @@ Parking-occupancy-detection/
 │   ├── models.py           threshold baseline, SVM training
 │   ├── evaluate.py         metrics, confusion matrix, count error
 │   └── demo.py             draw results on the full image
+├── scripts/
+│   └── fetch_pklot.py      one-time download of PKLot into data/
 ├── results/
 │   ├── figures/
 │   ├── tables/
@@ -158,15 +161,17 @@ cd Parking-occupancy-detection
 
 ### 2. Create the environment (venv)
 
-The project uses a standard-library `virtualenv`, not conda. From the project root:
+The project uses a standard-library `venv`, not conda. From the project root:
 
 ```bash
-python -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\Activate.ps1        # Windows PowerShell
 # .venv\Scripts\activate.bat      # Windows Command Prompt
 # source .venv/bin/activate       # macOS / Linux
 python -m pip install -U pip
 ```
+
+`py -3.11` picks the 3.11 interpreter explicitly — a plain `python` may be a different version on your machine. Without the `py` launcher, use the full path to `python.exe`, or `python3.11` on macOS/Linux.
 
 Every new terminal starts clean, so re-activate the environment before running anything:
 
@@ -198,6 +203,7 @@ jupyter
 tqdm
 joblib
 fiftyone
+huggingface_hub
 ```
 
 ```bash
@@ -212,32 +218,42 @@ python -c "import cv2, skimage, sklearn, fiftyone; print(cv2.__version__, skimag
 
 Three version numbers with no error means the environment is ready.
 
+### 4. Register the Jupyter kernel
+
+Jupyter does not automatically use `.venv`, and a stale `python3` kernel from another install will not have `cv2` or `fiftyone`. Register it once, from the project root with `.venv` active:
+
+```bash
+python -m ipykernel install --user --name ip-parking --display-name "Python 3.11 (ip-parking)"
+```
+
+The notebooks are already configured to use the `ip-parking` kernel. Re-run this after recreating `.venv`.
+
 Only if the deep-learning extra is attempted later: `pip install torch torchvision` (small CNN) or `pip install ultralytics` (YOLO). Don't install these now.
 
-### 4. Create the folder skeleton
+### 5. Create the folder skeleton
 
-The files from Git are already there; create the empty folders (Command Prompt, Windows, with `.venv` active):
+The files from Git are already there; create any missing folders (Command Prompt, Windows, with `.venv` active):
 
 ```
-mkdir data\crops notebooks src results\figures results\tables results\models report
+mkdir data\crops notebooks src scripts results\figures results\tables results\models report
 type nul > src\__init__.py
 ```
 
+### 6. Fetch the dataset
+
+One-time download of PKLot (~4 GB, 12,416 images, ~695k spot labels) into `data/huggingface/`. It is gitignored and needs about 10 GB free disk.
+
+```bash
+python scripts/fetch_pklot.py
+```
+
+It prints the dataset name, image count, and the per-lot and per-weather breakdown. The first run also initializes FiftyOne's local MongoDB, which can take a minute; if it fails with `DatabaseService failed to bind to port`, just run it again — the database recovers faster the second time.
+
 ## Git setup
 
-`.gitignore`:
+`.gitignore` is already committed. It excludes `.venv/`, `data/` (except the `crops/` and `results/` placeholders), `results/models/`, trained model files, caches, logs, and editor/OS clutter.
 
-```
-data/
-results/models/
-__pycache__/
-.ipynb_checkpoints/
-*.pyc
-.env
-.venv/
-```
-
-Then:
+Add everything that is not ignored:
 
 ```bash
 git add .
@@ -249,11 +265,13 @@ Commit after each notebook works. Push to GitHub — it also gives you a portfol
 
 ## Run order
 
-Run the notebooks in order from the project root:
+Run the notebooks in order from the project root, with `.venv` active:
 
 ```bash
 jupyter notebook
 ```
+
+Pick the **Python 3.11 (ip-parking)** kernel in each notebook. If it is missing, redo step 4.
 
 | Notebook | Purpose |
 |---|---|

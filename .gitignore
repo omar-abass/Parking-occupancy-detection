@@ -1,7 +1,68 @@
-data/
-results/models/
+# --- Python ---
 __pycache__/
-.ipynb_checkpoints/
-*.pyc
-.env
+*.py[cod]
+*$py.class
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# --- Virtual environment ---
 .venv/
+venv/
+env/
+ENV/
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+
+# --- Data (keep the folder placeholders) ---
+data/*
+!data/.gitkeep
+!data/crops/
+data/crops/*
+!data/crops/.gitkeep
+
+# --- Models (keep the folder placeholder) ---
+results/models/*
+!results/models/.gitkeep
+
+# --- Trained models and checkpoints ---
+*.joblib
+*.pkl
+*.pickle
+*.pt
+*.pth
+*.onnx
+*.h5
+*.ckpt
+
+# --- Generated figures and tables ---
+# Uncomment to keep report assets out of Git as well.
+# results/figures/*
+# !results/figures/.gitkeep
+# results/tables/*
+# !results/tables/.gitkeep
+
+# --- Secrets and local config ---
+.env
+.env.*
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Tool caches ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
