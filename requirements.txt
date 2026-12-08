@@ -1,0 +1,10 @@
+opencv-python
+numpy
+scikit-image
+scikit-learn
+matplotlib
+pandas
+jupyter
+tqdm
+joblib
+fiftyone

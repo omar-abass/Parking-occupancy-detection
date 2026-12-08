@@ -1,23 +1,21 @@
 # Parking Occupancy Detection
 
-Classical image processing pipeline that decides, from a single still image of a parking lot, which spots are **empty** and which are **occupied**, then counts the free ones. No deep learning, no extra sensors, just one camera and OpenCV.
+Classical image-processing pipeline that decides, from a single still image of a parking lot, which spots are **empty** and which are **occupied**, then counts the free ones. No deep learning, no per-spot sensors — one camera and OpenCV.
 
-> Image Processing course project.
+> Image Processing course project, built by two developers. The full division of work is in [`WORK_SPLIT.md`](WORK_SPLIT.md).
 
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![OpenCV](https://img.shields.io/badge/OpenCV-image%20processing-green)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-SVM-orange)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-<!-- Add a demo image here once the demo is ready:
-![Demo](results/figures/demo_example.png)
--->
+---
 
 ## Overview
 
-Parking Guidance and Information (PGI) systems help drivers find free spots. Sensor-based solutions need hardware and regular maintenance for every single spot. Computer vision is a cheaper alternative: one camera can monitor a whole lot.
+Parking Guidance and Information (PGI) systems help drivers find free spots. Sensor-based solutions need hardware and regular maintenance for every single spot. Computer vision is cheaper: one camera monitors a whole lot.
 
-This project takes the classical route. The idea comes from first principles:
+This project takes the classical route, from first principles:
 
 - An **empty spot** is mostly flat asphalt: few edges, uniform texture, low color variation.
 - A **car** adds many edges (body lines, windows, wheels), repeating texture, and color.
@@ -54,9 +52,9 @@ Full image + spot polygons
 - Sunny, cloudy and rainy conditions, daytime only
 - About 695,900 labeled spots, each with a polygon and an occupied / not occupied label
 
-This project uses a subset (about 400-500 images per lot, spread across days and weather types), loaded from Hugging Face through FiftyOne (`Voxel51/PKLot`). The data is not stored in this repo.
+This project uses a subset (about 400–500 images per lot, spread across days and weather types), loaded from Hugging Face through FiftyOne (`Voxel51/PKLot`). Data is not stored in the repo.
 
-## Evaluation Protocol
+## Evaluation protocol
 
 Splits are made **by lot or by day, never randomly by image**. Consecutive frames are almost identical, so a random split leaks data and gives fake accuracy.
 
@@ -68,9 +66,16 @@ Splits are made **by lot or by day, never randomly by image**. Consecutive frame
 | R4 | UFPR05 | PUCPR |
 | R5 (in-lot) | Early days of one lot | Later days of the same lot |
 
-R1-R4 are cross-lot tests and give the most honest numbers.
+R1–R4 are cross-lot tests and give the most honest numbers. R5 is easier, so expect higher accuracy — report both and explain the gap.
 
 **Metrics:** accuracy, precision, recall, F1, confusion matrix, per-lot and per-weather breakdowns, and the average absolute error of the free-spot count per image.
+
+**Error analysis:** save 10–15 wrong crops and group them by cause:
+
+- Shadows or strong sunlight
+- A car only partly inside the spot, or a neighbor's car overlapping it
+- Trees or objects partly covering the spot
+- Rain or wet asphalt reflections
 
 ## Experiments
 
@@ -82,6 +87,8 @@ R1-R4 are cross-lot tests and give the most honest numbers.
 | E4 | All features | SVM | Yes |
 | E5 | All features | SVM | No |
 | E6 | All features | Random Forest | Yes |
+
+Run each on R1–R4 and report one table: rows are experiments, columns are runs, cells are F1.
 
 ## Results
 
@@ -96,22 +103,27 @@ Cells are F1 scores. To be filled in when the experiments finish.
 | E5 | | | | | |
 | E6 | | | | | |
 
-## Project Structure
+## Project structure
 
 ```
 Parking-occupancy-detection/
 ├── README.md
+├── WORK_SPLIT.md
 ├── requirements.txt
 ├── .gitignore
 ├── data/                   crops and crops.csv (not tracked by Git)
+│   ├── crops/              spot images saved as PNG
+│   └── crops.csv           one row per crop: path, lot, date, weather, label
 ├── notebooks/
 │   ├── 01_load_and_check.ipynb
 │   ├── 02_build_crops.ipynb
 │   ├── 03_features_baseline.ipynb
 │   ├── 04_svm_and_cross_lot.ipynb
 │   ├── 05_error_analysis.ipynb
-│   └── 06_demo_overlay.ipynb
+│   ├── 06_demo_overlay.ipynb
+│   └── 07_extension_cnn.ipynb   only if the checkpoint is passed
 ├── src/
+│   ├── __init__.py
 │   ├── config.py           constants: seed, crop size, paths
 │   ├── data.py             dataset loading and sampling
 │   ├── preprocess.py       CLAHE enhancement
@@ -127,9 +139,15 @@ Parking-occupancy-detection/
 └── report/
 ```
 
-Notebooks are for exploring and showing results. Reusable functions live in `src/`.
+**Rule:** notebooks are for exploring and showing results, `src/` is for reusable functions. When a function works in a notebook, move it into `src/` and import it. This keeps notebooks short and the code reusable for the demo.
 
-## Getting Started
+## Setup
+
+### 0. Prerequisites
+
+- **Python 3.11** from [python.org](https://www.python.org/downloads/) — tick "Add python.exe to PATH"
+- **Git**
+- At least **10 GB free disk space** (PKLot is about 4 GB, plus crops)
 
 ### 1. Clone
 
@@ -138,11 +156,51 @@ git clone https://github.com/omar-abass/Parking-occupancy-detection.git
 cd Parking-occupancy-detection
 ```
 
-### 2. Create the environment
+### 2. Create the environment (venv)
+
+The project uses a standard-library `virtualenv`, not conda. From the project root:
 
 ```bash
-conda create -n ip-parking python=3.11 -y
-conda activate ip-parking
+python -m venv .venv
+.venv\Scripts\Activate.ps1        # Windows PowerShell
+# .venv\Scripts\activate.bat      # Windows Command Prompt
+# source .venv/bin/activate       # macOS / Linux
+python -m pip install -U pip
+```
+
+Every new terminal starts clean, so re-activate the environment before running anything:
+
+```bash
+.venv\Scripts\activate            # Windows
+deactivate                        # leave it
+```
+
+If PowerShell blocks the activation script:
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+or use Command Prompt with `.venv\Scripts\activate.bat`.
+
+### 3. Install dependencies
+
+`requirements.txt`:
+
+```
+opencv-python
+numpy
+scikit-image
+scikit-learn
+matplotlib
+pandas
+jupyter
+tqdm
+joblib
+fiftyone
+```
+
+```bash
 pip install -r requirements.txt
 ```
 
@@ -152,9 +210,44 @@ Check that it works:
 python -c "import cv2, skimage, sklearn, fiftyone; print(cv2.__version__, skimage.__version__, sklearn.__version__)"
 ```
 
-> PKLot is about 4 GB. Keep at least 10 GB of free disk space for the download and the crops.
+Three version numbers with no error means the environment is ready.
 
-### 3. Run
+Only if the deep-learning extra is attempted later: `pip install torch torchvision` (small CNN) or `pip install ultralytics` (YOLO). Don't install these now.
+
+### 4. Create the folder skeleton
+
+The files from Git are already there; create the empty folders (Command Prompt, Windows, with `.venv` active):
+
+```
+mkdir data\crops notebooks src results\figures results\tables results\models report
+type nul > src\__init__.py
+```
+
+## Git setup
+
+`.gitignore`:
+
+```
+data/
+results/models/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.env
+.venv/
+```
+
+Then:
+
+```bash
+git add .
+git commit -m "Project skeleton"
+git push
+```
+
+Commit after each notebook works. Push to GitHub — it also gives you a portfolio piece.
+
+## Run order
 
 Run the notebooks in order from the project root:
 
@@ -162,30 +255,334 @@ Run the notebooks in order from the project root:
 jupyter notebook
 ```
 
-1. `01_load_and_check`: load the sample and draw polygons on one image
-2. `02_build_crops`: sample images, enhance, crop every spot, build `crops.csv`
-3. `03_features_baseline`: features and the threshold baseline
-4. `04_svm_and_cross_lot`: SVM tuning and cross-lot runs
-5. `05_error_analysis`: wrong predictions grouped by cause
-6. `06_demo_overlay`: full-image demo with colored spots and free-spot count
+| Notebook | Purpose |
+|---|---|
+| `01_load_and_check` | Load the sample, print lots/weather, draw polygons on one image |
+| `02_build_crops` | Sample images, enhance, crop every spot, build `crops.csv` |
+| `03_features_baseline` | Features and the threshold baseline (E1) |
+| `04_svm_and_cross_lot` | SVM tuning and cross-lot runs R1–R4 |
+| `05_error_analysis` | Wrong predictions grouped by cause |
+| `06_demo_overlay` | Full-image demo with colored spots and a free-spot count |
+| `07_extension_cnn` | Optional: small CNN on the same crops and splits |
 
-## Tech Stack
+## Configuration
 
-- **Python 3.11**
-- **OpenCV** for CLAHE, perspective warp, Canny, morphology, connected components
-- **scikit-image** for LBP and HOG
-- **scikit-learn** for SVM, Random Forest, GroupKFold, metrics
-- **NumPy, Pandas, Matplotlib** for data and plots
-- **FiftyOne** for loading PKLot from Hugging Face
+`src/config.py` — use `SEED` everywhere you sample or split, so results are repeatable:
+
+```python
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+CROPS_DIR = DATA / "crops"
+CROPS_CSV = DATA / "crops.csv"
+RESULTS = ROOT / "results"
+
+SEED = 42
+CROP_SIZE = 64
+```
+
+## First notebook: `01_load_and_check.ipynb`
+
+**Cell 1 — load a small sample**
+
+```python
+import numpy as np
+import cv2
+import fiftyone as fo
+from fiftyone.utils.huggingface import load_from_hub
+
+ds = load_from_hub("Voxel51/PKLot", max_samples=300)
+print(ds)
+```
+
+**Cell 2 — inspect it**
+
+```python
+print(ds.count_values("source"))     # which lots did you get?
+print(ds.count_values("weather"))    # which weather types?
+print(ds.first())                    # CONFIRM the real field names here
+```
+
+**Cell 3 — draw the polygons on one image**
+
+```python
+s = ds.first()
+img = cv2.imread(s.filepath)
+h, w = img.shape[:2]
+print("image size:", w, h)           # do not assume 1280x720
+
+for poly in s.parking_spaces.polylines:
+    pts = np.array([(int(x * w), int(y * h)) for x, y in poly.points[0]])
+    color = (0, 0, 255) if poly.occupancy_status == "occupied" else (0, 255, 0)   # BGR
+    cv2.polylines(img, [pts], True, color, 2)
+
+cv2.imwrite("check.jpg", img)
+```
+
+Draft code from the dataset card: if an attribute name is wrong (e.g. `occupancy_status` or `parking_spaces`), use the real names printed by `ds.first()`.
+
+**Expected in `check.jpg`:** green boxes on empty spots, red on cars, sitting on the spots and not shifted.
+
+**Notes**
+
+- If `count_values("source")` shows one lot only, `max_samples` took the first rows (one lot, one day). Download the full dataset once and sample across lots and days with `ds.match(...)` and `ds.take(...)` — the cross-lot test needs all 3 lots.
+- Drop spots labeled `unknown` later.
+- Polygon coordinates are normalized (0–1): multiply x by the real width and y by the real height.
+
+## Implementation walkthrough
+
+### 1. Enhancement (CLAHE)
+
+The same empty spot looks different in sun, shade and rain. Equalize contrast before cropping: convert to LAB, apply CLAHE to L only, convert back.
+
+```python
+def enhance(img):
+    lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
+    l, a, b = cv2.split(lab)
+    l = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(l)
+    return cv2.cvtColor(cv2.merge([l, a, b]), cv2.COLOR_LAB2BGR)
+```
+
+Gaussian blur (5x5) on the grayscale crop before edge detection reduces noise.
+Ablation to report: same model with and without CLAHE.
+
+### 2. Spot extraction (region of interest)
+
+Spot positions come from the dataset annotations, not from pixel analysis. Spots are rotated rectangles, so a plain slice would include neighboring cars; a perspective warp straightens each spot.
+
+```python
+def order_points(pts):
+    pts = np.array(pts, dtype=np.float32)
+    s = pts.sum(axis=1)
+    d = np.diff(pts, axis=1).ravel()
+    return np.array([pts[s.argmin()], pts[d.argmin()],
+                     pts[s.argmax()], pts[d.argmax()]], dtype=np.float32)  # tl, tr, br, bl
+
+def crop_spot(img, pts, size=64):
+    pts = np.array(pts, dtype=np.float32)
+    if len(pts) != 4:                          # fallback if the polygon has more points
+        pts = cv2.boxPoints(cv2.minAreaRect(pts))
+    src = order_points(pts)
+    dst = np.array([[0, 0], [size-1, 0], [size-1, size-1], [0, size-1]], dtype=np.float32)
+    M = cv2.getPerspectiveTransform(src, dst)
+    return cv2.warpPerspective(img, M, (size, size))
+```
+
+**Check:** draw the polygons on one image first (green empty, red occupied), then view 20 random crops with labels. If crops look rotated, mirrored, or cut off, fix the corner order before anything else.
+
+All crops become 64x64 so every feature vector has the same length.
+
+### 3. Segmentation inside each crop
+
+Goal: separate "something sitting on the asphalt" from the asphalt itself.
+
+| Type | How | Use it? |
+|---|---|---|
+| **Edge-based** (main) | Canny edges, morphological closing, connected components. Largest region is the candidate car body. | Yes, main segmentation. |
+| **Threshold-based** (optional) | Otsu threshold on the saturation channel — asphalt has low saturation. | Optional comparison; don't use alone. |
+| **Region-based** (growing, watershed, k-means) | Group similar pixels into regions. | Skip: slower, hard to tune on 64x64, little gain. |
+
+The output is a binary mask, giving one extra feature — **blob area ratio** (largest connected region / crop area). Empty spot: tiny or fragmented blob. Car: one large blob.
+
+```python
+n, labels, stats, _ = cv2.connectedComponentsWithStats(edges)   # edges = closed Canny map
+blob_ratio = stats[1:, cv2.CC_STAT_AREA].max() / edges.size if n > 1 else 0.0
+```
+
+### 4. Features
+
+| Feature | What it measures | Details |
+|---|---|---|
+| **Edge density** | Structure in the spot | Canny (50, 150) on blurred gray, closing (3x3), fraction of edge pixels. Ignore a 6 px border so painted lines and neighbors don't count. |
+| **Intensity stats** | Uniformity | Mean and std of gray values. Asphalt has low std. |
+| **LBP histogram** | Texture | Uniform LBP, P=8, R=1, 10 bins, normalized. |
+| **HSV stats** | Color variation | Saturation mean/std, value std. Asphalt has low saturation. |
+| **HOG** (optional) | Shape and edge direction | 9 orientations, 16x16 cells, 2x2 blocks → 324 values on 64x64. |
+
+```python
+from skimage.feature import local_binary_pattern, hog
+
+def features(crop):
+    g = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    g = cv2.GaussianBlur(g, (5, 5), 0)
+
+    edges = cv2.Canny(g, 50, 150)
+    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    m = 6
+    edge_density = edges[m:-m, m:-m].mean() / 255
+
+    lbp = local_binary_pattern(g, 8, 1, 'uniform')
+    lbp_hist = np.histogram(lbp, bins=10, range=(0, 10), density=True)[0]
+
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    hsv_feat = [hsv[..., 1].mean(), hsv[..., 1].std(), hsv[..., 2].std()]
+
+    h = hog(g, orientations=9, pixels_per_cell=(16, 16), cells_per_block=(2, 2))
+    return np.concatenate([[edge_density, g.mean(), g.std()], lbp_hist, hsv_feat, h])
+```
+
+Total length: 3 + 10 + 3 + 324 = 340 values per spot, or 341 with the blob area ratio.
+
+Feature sets to compare: (1) edge density only, (2) LBP only, (3) HOG only, (4) everything combined.
+
+### 5. Classification
+
+**Baseline (E1):** pick the edge-density threshold that maximizes F1 on the **training** set, apply it unchanged to test. This shows how far one hand-made number gets you.
+
+**Main model (E4):** `StandardScaler` fit on training data, then `SVC(kernel='rbf', class_weight='balanced')`. Tune `C` in {0.1, 1, 10, 100} and `gamma` in {scale, 0.01, 0.001}. Use **GroupKFold** with the date as the group, so frames from the same day never sit in both training and validation folds.
+
+```python
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from sklearn.model_selection import GroupKFold, GridSearchCV
+
+pipe = make_pipeline(StandardScaler(), SVC(kernel='rbf', class_weight='balanced'))
+grid = {'svc__C': [0.1, 1, 10, 100], 'svc__gamma': ['scale', 0.01, 0.001]}
+gs = GridSearchCV(pipe, grid, cv=GroupKFold(5), scoring='f1')
+gs.fit(X_train, y_train, groups=days_train)
+```
+
+**Speed warning:** an RBF SVM gets slow past 20–30k samples. Train on a balanced subsample of ~15–20k crops, or use `LinearSVC`. Say which you used.
+
+Optional extras, cheap and good for discussion: logistic regression and Random Forest (E6) on the same features, plus Random Forest feature importance.
+
+### 6. Evaluation and demo
+
+Per spot: accuracy, precision, recall, F1, confusion matrix, broken down per lot and per weather. Per image: compare predicted free-spot count with the true count, report the average absolute error.
+
+Demo (`06_demo_overlay`): for a test image, enhance, loop its spots, crop, compute features, predict, draw green (empty) or red (occupied) polygons, write "Free: X / Total" in a corner. Include 2–3 examples in the report plus one failure case.
+
+## Work split for two developers
+
+The pipeline has two halves with one clean handoff: the **crop table**.
+
+```
+DEV A: data, crops, enhancement, splits, evaluation, demo  -->  crops.csv + crops/  -->  DEV B: segmentation, features, models, ablations
+                                                                                              |
+DEV A: evaluation code + demo overlay  <-------------- predictions from DEV B's models <-------
+```
+
+| | **Dev A: Data and Evaluation** | **Dev B: Features and Models** |
+|---|---|---|
+| Owns | Environment, repo, dataset loading, sampling, CLAHE, spot cropping, the crop table, split definitions (R1–R5), evaluation code, the full-image demo | Edge-based segmentation, all features, threshold baseline, SVM tuning, Random Forest, ablations (E1–E6), error analysis |
+| Source files | `config.py`, `data.py`, `preprocess.py`, `crops.py`, `evaluate.py`, `demo.py` | `features.py`, `models.py` |
+| Notebooks | 01, 02, 06 | 03, 04, 05 |
+| Extension | CNN on crops (notebook 07), after the checkpoint | Supports with feature/error discussion |
+| Report sections | Dataset, acquisition, enhancement, ROI extraction, evaluation protocol, demo | Segmentation, morphology, features, classification, results, error analysis |
+
+**One owner per file and per notebook.** The other dev reads and reviews it but doesn't edit it without asking — this prevents merge conflicts, especially in notebooks.
+
+### Hand-offs and deadlines
+
+| Date | What changes hands |
+|---|---|
+| 3 Dec | Environment, repo, folder structure and `config.py` ready (A1), both devs start |
+| **5 Dec** | **Hand-off 1:** small sample table of ~300 crops from one lot → Dev B |
+| **7 Dec** | **Hand-off 2:** full `crops.csv` + crops folder → Dev B |
+| **11 Dec** | First working model (joblib) from Dev B → Dev A's demo |
+| **13 Dec** | **Checkpoint:** A results and demo working? Then start the CNN extension, else skip it |
+| 15 Dec | Code freeze — afterwards only bug fixes and report work |
+| 18 Dec | Submit (19 Dec is a buffer, not a work day) |
+
+### Steps in detail
+
+**Dev A — Data and Evaluation**
+
+| ID | Task | Dates | Depends on |
+|---|---|---|---|
+| A1 | Environment (venv), repo, folder structure, `config.py` | 3 Dec | none |
+| A2 | Load sample with FiftyOne, check lots and weather, draw polygons on one image | 3–4 Dec | A1 |
+| A3 | `crop_spot` + `order_points`, view 20 random crops, verify corner order | 4–5 Dec | A2 |
+| A4 | **Hand-off 1:** small sample table of ~300 crops to Dev B | **5 Dec** | A3 |
+| A5 | Full sampling (~400–500 images per lot across days and weather), CLAHE, save all crops, build `crops.csv`, class balance and weather tables | 5–7 Dec | A3 |
+| A6 | **Hand-off 2:** full `crops.csv` and crops folder to Dev B | **7 Dec** | A5 |
+| A7 | `get_split` for R1–R5 (cross-lot and by-day) | 7–8 Dec | A5 |
+| A8 | `evaluate.py`: metrics, confusion matrix, per-lot and per-weather breakdown, free-spot count error | 8–10 Dec | A7 |
+| A9 | Full-image demo: predict per spot, green/red polygons, "Free: X / Total" | 10–12 Dec | A8 + a model from Dev B |
+| A10 | **Checkpoint review (13 Dec)**, then CNN extension on the same crops, splits and `report` function | 13–15 Dec | checkpoint passed |
+| A11 | Report sections for the A half | 12–16 Dec | |
+
+Also: for E5, Dev A saves a **second crop set without CLAHE**. Dev B asks for it by **9 Dec**.
+
+**Dev B — Features and Models**
+
+| ID | Task | Dates | Depends on |
+|---|---|---|---|
+| B0 | Study the topics below while waiting for crops | 3–5 Dec | none |
+| B1 | Features on sample crops: edge density (Canny + closing), intensity stats, LBP, HSV | 5–6 Dec | A4 |
+| B2 | Edge-based segmentation: connected components, blob area ratio | 6–7 Dec | A4 |
+| B3 | HOG, the full `features()` function, batch function that builds the feature matrix | 7–8 Dec | A6 |
+| B4 | Threshold baseline (E1): pick threshold on train, test on R1 | 8–9 Dec | B3, A7 |
+| B5 | LBP-only, HOG-only and all-features SVM (E2–E4), scaling and class weights | 9–10 Dec | B3, A7 |
+| B6 | Grouped tuning (GroupKFold by date), cross-lot runs R1–R4 | 10–12 Dec | B5, A8 |
+| B7 | CLAHE ablation (E5) and Random Forest with feature importance (E6) | 11–12 Dec | B6 |
+| B8 | Error analysis: 10–15 wrong crops, group by cause, per-weather results | 12–14 Dec | B6 |
+| B9 | Save the final model for the demo (`joblib`) | **11 Dec** | B6 |
+| B10 | Report sections for the B half | 12–16 Dec | |
+
+### Not blocking each other
+
+- Dev B can't compute features on crops that don't exist yet. **Day 1–2:** Dev A produces a small sample table (~300 crops from one lot) as soon as cropping works — that is A4.
+- Until then, Dev B tests feature code on any 64x64 image.
+- Dev A uses a dummy predictor (always "occupied") to build and test evaluation code and the demo before a real model exists.
+
+### Contracts between the two devs
+
+Agree on these on day 1 and don't change them without telling each other — full details and signatures in [`WORK_SPLIT.md`](WORK_SPLIT.md#2-the-four-contracts):
+
+1. **The crop table** `data/crops.csv`: `crop_path | lot | date | weather | label | image_id | spot_id`, where `label` 1 = occupied, 0 = not occupied, `unknown` already removed, crops are 64x64 BGR PNG enhanced with CLAHE.
+2. **`features(crop_bgr) -> np.ndarray`** — 1D vector, same length for every crop (Dev B writes, Dev A uses).
+3. **`get_split(df, train_lots, test_lots) -> (train_df, test_df)`** (Dev A writes, Dev B uses).
+4. **`report(y_true, y_pred, name) -> dict`** — accuracy, precision, recall, F1, saves the confusion matrix figure (Dev A writes, Dev B uses).
+
+### What each dev studies first
+
+Both devs should understand the whole pipeline, since either can be asked about any part during the presentation.
+
+- **Dev A:** images as NumPy arrays, BGR vs RGB; perspective transform; histogram equalization and CLAHE; train/val/test splits and leakage; metrics (precision, recall, F1, confusion matrix).
+- **Dev B:** Gaussian blur and convolution; Canny and morphology (closing, dilation); connected components; LBP and HOG; SVM (RBF, `C`, `gamma`), scaling, GroupKFold, class imbalance.
+
+After each hand-off, spend 15 minutes explaining your part to the other dev.
+
+### If time runs short
+
+Cut in this order: CNN/YOLO extension → Random Forest (E6) → HOG → Otsu comparison. Never cut the cross-lot evaluation, the baseline, or the demo.
+
+## Definition of done
+
+- [ ] `crops.csv` and crops built, with class balance and weather tables reported
+- [ ] Features, baseline and SVM working, experiment table E1–E5 filled for R1–R4
+- [ ] Evaluation includes F1, confusion matrix, per-weather results and count error
+- [ ] Error analysis with 10–15 failure examples
+- [ ] Demo: at least 2 images with colored spots and a free-spot count, plus one failure case
+- [ ] README with setup steps and run order
+- [ ] Report and slides finished and reviewed by both devs
+- [ ] (Extra) CNN or YOLO comparison on the same splits
+
+## Troubleshooting
+
+| Problem | Try this |
+|---|---|
+| `pip install fiftyone` fails or the database won't start | Update pip (`python -m pip install -U pip`), reinstall, make sure `.venv` is activated |
+| `.venv\Scripts\Activate.ps1` is blocked ("running scripts is disabled") | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use `.venv\Scripts\activate.bat` from Command Prompt |
+| `python` or `pip` is not recognized | Python 3.11 is not on PATH. Reinstall with "Add python.exe to PATH" ticked, or recreate `.venv` using the full path to `python.exe` |
+| `load_from_hub` is slow or stalls | The dataset is large. Keep `max_samples` small while testing and check the connection |
+| Polygons are shifted or tilted wrong | Multiply by the image's real width and height; don't mix up x and y |
+| Only one lot in the sample | `max_samples` took the first rows. Load more and filter with `ds.match(...)` / `ds.take(...)` |
+| Colors look swapped | OpenCV uses BGR, not RGB. Red is `(0, 0, 255)` |
+| Notebook can't import from `src` | Run Jupyter from the project root and add `import sys; sys.path.append("..")` in the first cell |
+| Out of memory | Process images in a loop and save crops to disk; don't keep everything in a list |
 
 ## Limitations
 
 - Daytime images only, 3 lots, fixed cameras
-- Needs the spot positions (polygons) to crop each spot, they are not detected automatically
-- Sensitive to strong shadows, wet asphalt reflections, and partly visible cars
+- Needs spot positions (polygons) to crop each spot — they are not detected automatically
+- Sensitive to strong shadows, wet asphalt reflections, partly visible cars
 - Accuracy usually drops on lots the model was not trained on, which is why cross-lot tests are the main numbers
 
-## Future Work
+## Future work
 
 - Automatic detection of spot positions
 - Better shadow handling
