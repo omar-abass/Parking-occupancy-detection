@@ -1,21 +1,38 @@
-"""Fetch PKLot through FiftyOne and print basic stats.
+"""Fetch PKLot into data/ and build the local FiftyOne dataset.
 
-Usage: python scripts/fetch_pklot.py
-Downloads ~4 GB to FiftyOne's store (not the repo) on first run.
+Thin entry point: the work lives in src/data.py, so the notebooks and this
+script share one implementation.
+
+Usage:
+    python scripts/fetch_pklot.py               # subset, ~400 MB
+    python scripts/fetch_pklot.py --full        # all 12,416 images (~4.2 GB)
+
+Re-running is safe: images already on disk are skipped.
 """
 
+import argparse
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.data import load_full
+from src import data
 
-ds = load_full()
 
-print("NAME:", ds.name)
-print("TOTAL:", len(ds))
-print(ds)
-print(ds.count_values("source"))
-print(ds.count_values("weather"))
-print("FETCH_OK")
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full", action="store_true", help="download all 12,416 images")
+    parser.add_argument("--per-lot", type=int, default=500, help="images per lot for the subset")
+    parser.add_argument("--workers", type=int, default=8, help="parallel downloads")
+    args = parser.parse_args()
+
+    ds = data.fetch(per_lot=args.per_lot, full=args.full, workers=args.workers)
+
+    print(f"\n{ds.name}: {len(ds)} images")
+    print("per lot:    ", dict(ds.count_values("source")))
+    print("per weather:", dict(ds.count_values("weather.label")))
+    print("FETCH_OK")
+
+
+if __name__ == "__main__":
+    main()

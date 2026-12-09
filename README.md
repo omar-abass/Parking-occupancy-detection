@@ -4,6 +4,7 @@ Classical image-processing pipeline that decides, from a single still image of a
 
 > Image Processing course project, built by two developers. The full division of work is in [`WORK_SPLIT.md`](WORK_SPLIT.md).
 
+![CI](https://github.com/omar-abass/Parking-occupancy-detection/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python-3.11-blue)
 ![OpenCV](https://img.shields.io/badge/OpenCV-image%20processing-green)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-SVM-orange)
@@ -109,12 +110,17 @@ Cells are F1 scores. To be filled in when the experiments finish.
 Parking-occupancy-detection/
 ├── README.md
 ├── WORK_SPLIT.md
+├── AGENTS.md               rules for AI assistants working in this repo
 ├── requirements.txt
+├── requirements-dev.txt    pytest, ruff, nbformat — not the ML stack
+├── pyproject.toml          ruff and pytest configuration
 ├── .gitignore
+├── .github/workflows/      CI: lint, tests, dependency resolution
 ├── data/                   not tracked by Git
 │   ├── crops/              spot images saved as PNG
-│   ├── crops.csv           one row per crop: path, lot, date, weather, label
-│   └── huggingface/        PKLot download (~4 GB), created by the fetch script
+│   ├── crops.csv           one row per spot: crop_path, lot, date, weather, label, image_id, spot_id
+│   ├── pklot_subset.json   manifest: which images were fetched and why
+│   └── huggingface/        PKLot mirror (labels + images), by the fetch script
 ├── notebooks/
 │   ├── 01_load_and_check.ipynb
 │   ├── 02_build_crops.ipynb
@@ -126,7 +132,7 @@ Parking-occupancy-detection/
 ├── src/
 │   ├── __init__.py
 │   ├── config.py           constants: seed, crop size, paths
-│   ├── data.py             dataset loading and sampling
+│   ├── data.py             download subset, build the FiftyOne dataset
 │   ├── preprocess.py       CLAHE enhancement
 │   ├── crops.py            order_points, crop_spot
 │   ├── features.py         edge density, LBP, HSV, HOG, blob ratio
@@ -134,15 +140,41 @@ Parking-occupancy-detection/
 │   ├── evaluate.py         metrics, confusion matrix, count error
 │   └── demo.py             draw results on the full image
 ├── scripts/
-│   └── fetch_pklot.py      one-time download of PKLot into data/
+│   └── fetch_pklot.py      one-time dataset fetch into data/
+├── tests/                  pytest suite, runs without the dataset
 ├── results/
 │   ├── figures/
 │   ├── tables/
 │   └── models/             saved models (not tracked by Git)
+├── docs/                   step-by-step documentation, indexed in docs/README.md
+│   ├── README.md           index + what is done vs still a stub
+│   ├── FLOW.md             how the pipeline connects end to end
+│   ├── 01-environment.md   venv, dependencies, Jupyter kernel
+│   ├── 02-project-structure.md  folders, where code belongs, Git policy
+│   ├── 03-dataset.md       PKLot, why a subset, what data_N folders are
+│   ├── 04-loading-data.md  building and reading the FiftyOne dataset
+│   └── 05-notebooks.md     kernel, run order, notebook → src rule
 └── report/
 ```
 
 **Rule:** notebooks are for exploring and showing results, `src/` is for reusable functions. When a function works in a notebook, move it into `src/` and import it. This keeps notebooks short and the code reusable for the demo.
+
+**Three layers, one direction:** `scripts/` → `src/` → data. A script only parses arguments and calls one `src` function; the notebooks call the same functions. That is why `scripts/fetch_pklot.py` is short and all the dataset logic lives in `src/data.py`.
+
+## Documentation
+
+| If you want to understand… | Read |
+|---|---|
+| the whole pipeline end to end, and the data contracts between stages | [`docs/FLOW.md`](docs/FLOW.md) |
+| what is actually implemented and what is still a stub | [`docs/README.md`](docs/README.md) |
+| the environment, dependencies, Jupyter kernel | [`docs/01-environment.md`](docs/01-environment.md) |
+| where code goes and what Git tracks | [`docs/02-project-structure.md`](docs/02-project-structure.md) |
+| PKLot, the download problem, the subset, the `data_N` folders | [`docs/03-dataset.md`](docs/03-dataset.md) |
+| loading the dataset in Python, field names, known traps | [`docs/04-loading-data.md`](docs/04-loading-data.md) |
+| notebook order and the notebook → `src/` workflow | [`docs/05-notebooks.md`](docs/05-notebooks.md) |
+| who does what, and when | [`WORK_SPLIT.md`](WORK_SPLIT.md) |
+| what CI checks, and how to run it locally | [`docs/06-ci.md`](docs/06-ci.md) |
+| rules for an AI assistant working here | [`AGENTS.md`](AGENTS.md) |
 
 ## Setup
 
@@ -150,7 +182,7 @@ Parking-occupancy-detection/
 
 - **Python 3.11** from [python.org](https://www.python.org/downloads/) — tick "Add python.exe to PATH"
 - **Git**
-- At least **10 GB free disk space** (PKLot is about 4 GB, plus crops)
+- At least **4 GB free disk space** for the default subset fetch (about 1.6 GB of media, plus crops). The full mirror needs roughly 11 GB.
 
 ### 1. Clone
 
@@ -241,13 +273,29 @@ type nul > src\__init__.py
 
 ### 6. Fetch the dataset
 
-One-time download of PKLot (~4 GB, 12,416 images, ~695k spot labels) into `data/huggingface/`. It is gitignored and needs about 10 GB free disk.
+Two options. The default is a **balanced subset**: labels plus 500 images per lot, spread over sunny/cloudy/rainy days and over 30+ dates — about 400 MB. Expect 20–40 minutes on Hugging Face's anonymous rate limit, and it resumes if you interrupt it. That is enough for every experiment below.
 
 ```bash
 python scripts/fetch_pklot.py
 ```
 
-It prints the dataset name, image count, and the per-lot and per-weather breakdown. The first run also initializes FiftyOne's local MongoDB, which can take a minute; if it fails with `DatabaseService failed to bind to port`, just run it again — the database recovers faster the second time.
+The whole mirror is 12,416 images (~4.2 GB, ~695k spot labels). Hugging Face throttles anonymous downloads to well under 1 MB/s, so the full set can take hours:
+
+```bash
+python scripts/fetch_pklot.py --full
+```
+
+Either way, the media lands in `data/huggingface/` (gitignored) plus a manifest of the chosen images in `data/pklot_subset.json`. Re-running is safe: images already present are skipped, so a subset can be topped up later.
+
+Both commands end by printing the dataset size and the per-lot and per-weather breakdown. The first run also initializes FiftyOne's local MongoDB, which can take a minute; if it fails with `DatabaseService failed to bind to port`, just run it again — the database recovers faster the second time.
+
+In Python, `src/data.py` imports whatever is on disk and never downloads at load time:
+
+```python
+from src import data
+ds = data.load()                 # FiftyOne dataset "PKLot", media already local
+len(ds), ds.count_values("source")
+```
 
 ## Git setup
 
@@ -302,24 +350,26 @@ CROP_SIZE = 64
 
 ## First notebook: `01_load_and_check.ipynb`
 
-**Cell 1 — load a small sample**
+**Cell 1 — load the local dataset**
 
 ```python
 import numpy as np
 import cv2
 import fiftyone as fo
-from fiftyone.utils.huggingface import load_from_hub
+from src import data
 
-ds = load_from_hub("Voxel51/PKLot", max_samples=300)
+ds = data.load()                      # "PKLot": only images already on disk
 print(ds)
 ```
+
+No network here. `data.load()` imports what is in `data/huggingface/`, so it works offline and finishes in seconds.
 
 **Cell 2 — inspect it**
 
 ```python
-print(ds.count_values("source"))     # which lots did you get?
-print(ds.count_values("weather"))    # which weather types?
-print(ds.first())                    # CONFIRM the real field names here
+print(ds.count_values("source"))        # which lots did you get?
+print(ds.count_values("weather.label"))  # sunny / cloudy / rainy
+print(ds.first())                       # CONFIRM the real field names here
 ```
 
 **Cell 3 — draw the polygons on one image**
@@ -344,7 +394,7 @@ Draft code from the dataset card: if an attribute name is wrong (e.g. `occupancy
 
 **Notes**
 
-- If `count_values("source")` shows one lot only, `max_samples` took the first rows (one lot, one day). Download the full dataset once and sample across lots and days with `ds.match(...)` and `ds.take(...)` — the cross-lot test needs all 3 lots.
+- `count_values("source")` should list all three lots (`pucpr`, `ufpr04`, `ufpr05`); the cross-lot test needs all of them. The subset fetch balances lots, weather and dates for exactly this reason.
 - Drop spots labeled `unknown` later.
 - Polygon coordinates are normalized (0–1): multiply x by the real width and y by the real height.
 

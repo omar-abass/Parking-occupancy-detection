@@ -1,0 +1,28 @@
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [
+    ".venv",
+    "data",
+    "results",
+    "build",
+    "dist",
+    # Notebooks are exploratory documents whose import cells are scaffolding for
+    # code that does not exist yet. Linting them flags every TODO cell.
+    "*.ipynb",
+]
+
+[tool.ruff.lint]
+# Deliberately narrow: pyflakes plus the pycodestyle rules that catch real
+# mistakes. No line-length or import-order policing yet — this project is two
+# people on a deadline, and a wall of formatting diffs helps nobody.
+select = ["E4", "E7", "E9", "F"]
+
+[tool.ruff.lint.per-file-ignores]
+# Scripts put the repo root on sys.path before importing src/, which is an
+# import after code by design.
+"scripts/*.py" = ["E402"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

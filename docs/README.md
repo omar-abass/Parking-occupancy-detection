@@ -1,0 +1,39 @@
+# Docs
+
+Step-by-step record of how this project was set up and how it fits together. `README.md` at the repo root is the short version and the entry point; these files are the detail.
+
+Read in order the first time. Each file is self-contained afterwards.
+
+| # | File | Covers |
+|---|---|---|
+| — | [`FLOW.md`](FLOW.md) | How the pieces connect end to end: data → crops → features → model → report |
+| 1 | [`01-environment.md`](01-environment.md) | Python 3.11, `venv`, dependencies, the `ip-parking` Jupyter kernel |
+| 2 | [`02-project-structure.md`](02-project-structure.md) | Folder layout, where code belongs, Git and `.gitignore` policy |
+| 3 | [`03-dataset.md`](03-dataset.md) | PKLot, why the full mirror is slow, the subset we use, what the `data_N` folders are |
+| 4 | [`04-loading-data.md`](04-loading-data.md) | Building the FiftyOne dataset offline, field names, known traps |
+| 5 | [`05-notebooks.md`](05-notebooks.md) | Kernel setup, run order, the notebook → `src/` rule |
+| 6 | [`06-ci.md`](06-ci.md) | What CI checks, what it deliberately skips, how to run it locally |
+
+## Status
+
+What is actually built right now, versus what is a stub waiting for you.
+
+| Stage | Where | Status |
+|---|---|---|
+| Environment + kernel | `.venv`, kernel `ip-parking` | done, verified |
+| Dataset download + import | `src/data.py`, `scripts/fetch_pklot.py` | done, 4,197 images in `PKLot` |
+| Notebook scaffolding | `notebooks/01…07` | done, cells are starting points |
+| Split definition (R1–R5) | `src/data.py` `get_split()` | stub |
+| CLAHE enhancement | `src/preprocess.py` | stub, raises `NotImplementedError` |
+| Spot cropping | `src/crops.py` | stub |
+| Features | `src/features.py` | stub |
+| Threshold baseline + SVM | `src/models.py` | stub |
+| Metrics | `src/evaluate.py` | stub |
+| Full-image demo | `src/demo.py` | stub |
+| CI (lint, tests, docs, notebooks) | `.github/workflows/ci.yml` | done, see [`06-ci.md`](06-ci.md) |
+
+"Stub" means the file exists with the right function names and docstrings, and the body is `raise NotImplementedError`. That is deliberate: you prototype in a notebook, then move the working version into `src/`.
+
+## Keeping these docs true
+
+When you change how something works, change the matching file here in the same commit. See `AGENTS.md` for the rules.

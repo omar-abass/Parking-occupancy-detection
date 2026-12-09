@@ -1,0 +1,107 @@
+# Flow: how the pieces connect
+
+One sentence: **crop every marked parking space out of every image, describe each crop with hand-made image features, train a classifier on some lots, test on other lots, and show the predictions back on the full image.**
+
+Everything below is the path a single image takes.
+
+```
+                 ┌──────────────────────────────┐
+                 │ data/huggingface/hub/...     │  4,197 images
+                 │ data/data_N/*.jpg            │  322k spot polygons
+                 │ samples.json (labels)        │  normalised 0-1
+                 └──────────────┬───────────────┘
+                                │  src/data.py    data.load()
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ FiftyOne dataset "PKLot"     │  sample.filepath
+                 │ source / weather / date      │  sample.parking_spaces
+                 └──────────────┬───────────────┘
+                                │  notebooks/02   src/preprocess.py  enhance()
+                                │                 src/crops.py       crop_spot()
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ data/crops/  *.png  (64x64)  │  one file per spot
+                 │ data/crops.csv               │  + label, lot, day, weather
+                 └──────────────┬───────────────┘
+                                │  src/features.py   edge density, LBP, HSV, HOG, blob
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ feature matrix X, labels y   │  322k rows (or the slice you use)
+                 └──────────────┬───────────────┘
+                                │  src/models.py   threshold baseline, SVM, RF
+                                │  src/data.py     get_split() R1-R5
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ trained model + predictions  │  results/models/
+                 └──────────────┬───────────────┘
+                                │  src/evaluate.py  accuracy, F1, confusion, count error
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ results/tables/*.csv         │  experiment table E1-E6 x R1-R5
+                 │ results/figures/*.png        │  confusion matrices, error crops
+                 └──────────────┬───────────────┘
+                                │  src/demo.py  draw_predictions()
+                                ▼
+                 ┌──────────────────────────────┐
+                 │ demo: full image, coloured   │  green = free, red = occupied
+                 │ spots + "N free" count       │  + average count error
+                 └──────────────┬───────────────┘
+                                ▼
+                        report/ + README results table
+```
+
+## Stages, owners and status
+
+| # | Stage | Code | Notebook | Output | Status |
+|---|---|---|---|---|---|
+| 1 | Fetch + import | `src/data.py` | — | `data/huggingface/`, dataset `PKLot` | done |
+| 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | stub |
+| 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | stub |
+| 4 | Crop table | — | 02 | `data/crops.csv` | stub |
+| 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | stub |
+| 6 | Features | `src/features.py` | 03 | `X` matrix | stub |
+| 7 | Baseline + models | `src/models.py` | 03, 04 | fitted model | stub |
+| 8 | Metrics | `src/evaluate.py` | 04, 05 | tables, confusion matrix | stub |
+| 9 | Demo overlay | `src/demo.py` | 06 | annotated image | stub |
+| 10 | Optional CNN | `src/models.py` | 07 | comparison row | not started |
+
+Stubs are real files with final function names and `raise NotImplementedError`, so the interfaces are settled before the implementations are.
+
+## Data contracts between the two halves
+
+These are the only things the two work streams need to agree on. Details in [`WORK_SPLIT.md`](../WORK_SPLIT.md).
+
+**`data/crops.csv`** — one row per parking space, written by notebook 02, read by everything after:
+
+| Column | Type | Example |
+|---|---|---|
+| `crop_path` | string | `data/crops/pucpr_2012-09-11_15-16-58_s12.png` |
+| `lot` | string | `pucpr` |
+| `date` | date | `2012-09-11` |
+| `weather` | string | `sunny` |
+| `label` | string | `occupied` / `empty` (drop `unknown`) |
+| `image_id` | string | source image filename, used to group splits |
+| `spot_id` | int | the polygon's `space_id` |
+
+`image_id` is what makes a leak-free split possible: split **by image or by day**, never by row, because crops from one image are near-duplicates.
+
+**Feature matrix** — `X: (n_crops, n_features) float32`, one row per `crops.csv` row, same order. `y: (n_crops,) int8` with `1 = occupied`.
+
+**Splits** — `get_split(df, train_lots, test_lots)` returns `(train_df, test_df)`, never a row-level random split. R1–R5 are just presets of that call (lots, or early days vs later days); see [`WORK_SPLIT.md`](../WORK_SPLIT.md).
+
+**Model artefacts** — `results/models/<experiment>_<run>_<model>.pkl`, e.g. `E4_R1_svm.pkl`, so a row of the results table traces back to a file.
+
+## Experiments and runs
+
+| | |
+|---|---|
+| Runs | R1–R4 cross-lot, R5 in-lot by day |
+| Experiments | E1 threshold, E2 LBP, E3 HOG, E4 all features, E5 no CLAHE, E6 Random Forest |
+| Reported | F1 per experiment × run, plus accuracy/precision/recall, confusion matrices, per-lot and per-weather breakdowns |
+| Headline | average absolute error of the free-space count per image |
+
+Each cell of the results table should be reproducible from a stored model file plus a stored prediction table — if a number in the report cannot be traced that way, it does not go in the report.
+
+## Order of work
+
+The dependency chain is strictly left to right: nothing downstream can start before the crop table exists, and the crop table needs cropping plus enhancement. That is why `01 → 02 → 03 → 04 → 05 → 06` is the notebook order and not a stylistic choice. Notebook 07 branches off after 04 and reuses the same crops and splits, which is what makes the CNN a fair comparison rather than a separate project.

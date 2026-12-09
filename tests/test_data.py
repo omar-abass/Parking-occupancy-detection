@@ -1,0 +1,107 @@
+"""Tests for the subset selection in src/data.py.
+
+These use synthetic label dictionaries, so they need neither the dataset nor
+FiftyOne, OpenCV or a database. That is the point: CI can run them in seconds.
+"""
+
+import json
+from collections import Counter
+from datetime import date, timedelta
+
+from src import data
+
+LOTS = ("pucpr", "ufpr04", "ufpr05")
+WEATHERS = ("sunny", "cloudy", "rainy")
+
+
+def day(n: int) -> str:
+    """n-th day from 2013-01-01, as an ISO date string."""
+    return (date(2013, 1, 1) + timedelta(days=n)).isoformat()
+
+
+def make_sample(lot: str, weather: str, when: str, index: int) -> dict:
+    return {
+        "filepath": f"data/data_0/{lot}_{weather}_{when}_{index:03d}.jpg",
+        "source": lot,
+        "weather": {"label": weather},
+        "date": {"$date": f"{when}T12:00:00Z"},
+        "parking_spaces": {"polylines": [{"occupancy_status": "occupied"}] * 2},
+    }
+
+
+def make_dataset(per_day=1, days=5, lots=LOTS, weathers=WEATHERS) -> list[dict]:
+    """Synthetic samples: distinct dates per weather, spread over every day."""
+    samples = []
+    for lot in lots:
+        for w_index, weather in enumerate(weathers):
+            for d in range(days):
+                for _ in range(per_day):
+                    when = day(w_index * days * 2 + d)
+                    samples.append(make_sample(lot, weather, when, len(samples)))
+    return samples
+
+
+def test_weather_and_date_helpers_fall_back():
+    assert data.weather_of({}) == "unknown"
+    assert data.weather_of({"weather": {"label": "rainy"}}) == "rainy"
+    assert data.date_of({"date": {"$date": "2013-01-02T10:00:00Z"}}) == "2013-01-02"
+    assert data.date_of({}) == ""
+
+
+def test_select_subset_takes_the_requested_number_per_lot():
+    chosen = data.select_subset(make_dataset(per_day=10, days=5), per_lot=100)
+    assert Counter(s["source"] for s in chosen) == {lot: 100 for lot in LOTS}
+    assert len(chosen) == 300
+
+
+def test_select_subset_covers_every_lot_and_weather():
+    chosen = data.select_subset(make_dataset(per_day=5, days=5), per_lot=60)
+    assert {s["source"] for s in chosen} == set(LOTS)
+    assert {data.weather_of(s) for s in chosen} == set(WEATHERS)
+
+
+def test_select_subset_spreads_over_days_instead_of_taking_the_first_rows():
+    """One image per day per weather: 100 picks must land on 100 different days."""
+    chosen = data.select_subset(make_dataset(per_day=1, days=200), per_lot=100)
+    assert len({data.date_of(s) for s in chosen}) == 100
+
+
+def test_select_subset_is_deterministic():
+    samples = make_dataset(per_day=3, days=5)
+    first = [s["filepath"] for s in data.select_subset(samples, per_lot=40)]
+    second = [s["filepath"] for s in data.select_subset(samples, per_lot=40)]
+    assert first == second
+
+
+def test_scarce_weather_is_used_up_not_padded():
+    samples = make_dataset(per_day=1, days=10, lots=("pucpr",), weathers=("sunny",))
+    samples += [make_sample("pucpr", "rainy", day(100 + i), 1000 + i) for i in range(6)]
+
+    chosen = data.select_subset(samples, per_lot=100)
+    rainy = [s for s in chosen if data.weather_of(s) == "rainy"]
+    assert len(rainy) == 6, "every available rainy image should be taken"
+    assert len(chosen) == 16, "should not invent images that do not exist"
+
+
+def test_select_subset_returns_everything_when_the_lot_is_small():
+    samples = make_dataset(per_day=1, days=3, lots=("pucpr",), weathers=("sunny",))
+    assert len(data.select_subset(samples, per_lot=500)) == 3
+
+
+def test_save_manifest_records_every_choice(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "MANIFEST", tmp_path / "subset.json")
+    chosen = data.select_subset(make_dataset(per_day=2, days=4), per_lot=10)
+
+    payload = json.loads(data.save_manifest(chosen, per_lot=10).read_text(encoding="utf-8"))
+
+    assert payload["repo_id"] == data.REPO_ID
+    assert payload["per_lot"] == 10
+    assert len(payload["images"]) == len(chosen)
+    assert set(payload["images"][0]) == {"filepath", "source", "weather", "date", "spots"}
+
+
+def test_quotas_never_exceed_availability():
+    available = {"sunny": 10, "cloudy": 2, "rainy": 0}
+    quota = data._quotas(available, per_lot=100)
+    assert quota == {"sunny": 10, "cloudy": 2, "rainy": 0}
+    assert sum(quota.values()) <= 100

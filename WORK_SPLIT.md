@@ -1,9 +1,9 @@
 # Work Split — 2 Developers
 
-Companion to [`README.md`](README.md). This file is the operational plan: who owns what, the code contracts between the halves, the task-by-task schedule, sync points, and the rules that keep two people from colliding in the same repo.
+Companion to [`README.md`](README.md). This file is the operational plan: who owns what, the code contracts between the halves, the task-by-task schedule, sync points, and the rules that keep two people from colliding in the same repo. Step-by-step setup docs are in [`docs/`](docs/README.md); rules for AI assistants are in [`AGENTS.md`](AGENTS.md).
 
 **Method:** classical image processing + SVM, with a deep-learning extra (small CNN or YOLO) only if the checkpoint is passed.
-**Dataset:** PKLot via Hugging Face / FiftyOne.
+**Dataset:** PKLot via Hugging Face / FiftyOne — a balanced subset (500 images per lot) by default, see README step 6.
 **Dates:** 3 Dec → 18 Dec (submit on the 18th; 19 Dec is a buffer).
 
 ---
