@@ -84,6 +84,8 @@ By hand it is the same thing: `ring = np.array([(int(x * w), int(y * h)) for x, 
 
 Each lot annotates a fixed set of spaces in every frame: `pucpr` 100, `ufpr05` 40, `ufpr04` 28. So 4,197 images is 322,080 crop candidates before any filtering. Anything parked outside that set is visible in the photo but not labelled, and is not part of this project.
 
+Of those 322,080 spots, 320,960 have a 4-point polygon and **1,120 are labelled but carry an empty `points` list**. All 1,120 are `ufpr04`, spread over 40 frames from two cloudy/rainy days, and every one of them is `not occupied`. With no geometry they cannot be cropped, so they are dropped and counted rather than silently treated as empty.
+
 ## Traps that cost time here
 
 | Trap | Symptom | Fix |
@@ -94,6 +96,7 @@ Each lot annotates a fixed set of spaces in every frame: `pucpr` 100, `ufpr05` 4
 | `DatabaseService failed to bind to port` | import aborts | run the command again |
 | Missing media | sample loads but `cv2.imread` returns `None` | rebuild so the sample is dropped, or filter on `os.path.exists` |
 | Coordinates look wrong | boxes shifted or tiny | they are normalised 0–1, multiply by width and height |
-| `len(ds)` returns 0 while samples load fine | the dataset was made `persistent`, and MongoDB's fast count does not survive the database restart on this machine | keep the default (rebuilt per process); never set `dataset.persistent = True` here |
+| A polyline has `points: [[]]` | `spot_polygons` returns a spot with zero points, and cropping it raises `needs 4 points` | 1,120 `ufpr04` spots are like this; `spot_polygons` skips them, and the table build must drop and count them |
+| `len(ds)` returns 0 or a stale count while samples load fine | MongoDB's fast count does not survive a database restart or the sample deletions after import on this machine | keep the default (rebuilt per process); never set `dataset.persistent = True` here. `data.load()` compares `dataset.count("id")` with `len(dataset)` and rebuilds |
 
 A leftover dataset document from a killed run is invisible to `list_datasets()` when it is non-persistent, which is why the error appears to come from nowhere. Deleting by name is always safe — the dataset is rebuilt from local files in under a minute.

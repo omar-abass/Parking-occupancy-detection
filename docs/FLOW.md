@@ -56,7 +56,7 @@ Everything below is the path a single image takes.
 |---|---|---|---|---|---|
 | 1 | Fetch + import | `src/data.py` | — | `data/huggingface/`, dataset `PKLot` | done |
 | 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | stub |
-| 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | stub |
+| 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | partial (A3: order + warp) |
 | 4 | Crop table | — | 02 | `data/crops.csv` | stub |
 | 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | stub |
 | 6 | Features | `src/features.py` | 03 | `X` matrix | stub |
@@ -84,6 +84,13 @@ These are the only things the two work streams need to agree on. Details in [`WO
 | `spot_id` | int | the polygon's `space_id` |
 
 `image_id` is what makes a leak-free split possible: split **by image or by day**, never by row, because crops from one image are near-duplicates.
+
+**Crops** — `src/crops.py`:
+
+- `order_points(pts)` returns the polygon's corners as TL, TR, BR, BL. The source mix windings (39,026 of 320,960 quads are clockwise), so the order is normalised by angle around the centroid; warping one un-reordered mirrors the crop.
+- `crop_spot(img, pts, size=64)` perspective-warps exactly the annotated quad into a 64×64 BGR crop (`INTER_LINEAR`, no margin). A bay is not square, so the warp stretches it on purpose.
+- CLAHE is not applied here: `preprocess.enhance()` runs before saving, which is what lets E5 rebuild the same crops without it.
+- 1,120 `ufpr04` spots have an empty polygon. They cannot be cropped and are dropped, never relabelled as empty.
 
 **Feature matrix** — `X: (n_crops, n_features) float32`, one row per `crops.csv` row, same order. `y: (n_crops,) int8` with `1 = occupied`.
 

@@ -419,25 +419,33 @@ Ablation to report: same model with and without CLAHE.
 
 Spot positions come from the dataset annotations, not from pixel analysis. Spots are rotated rectangles, so a plain slice would include neighboring cars; a perspective warp straightens each spot.
 
+The corners have to be ordered first. PKLot mixes polygon windings (39,026 of the 320,960 usable quads are clockwise), and warping an un-reordered quad mirrors the crop:
+
 ```python
 def order_points(pts):
-    pts = np.array(pts, dtype=np.float32)
-    s = pts.sum(axis=1)
-    d = np.diff(pts, axis=1).ravel()
-    return np.array([pts[s.argmin()], pts[d.argmin()],
-                     pts[s.argmax()], pts[d.argmax()]], dtype=np.float32)  # tl, tr, br, bl
+    # Sort by angle around the centroid: independent of how the file wound it.
+    cx = sum(x for x, _ in pts) / 4
+    cy = sum(y for _, y in pts) / 4
+    ring = sorted(pts, key=lambda p: math.atan2(p[1] - cy, p[0] - cx))
+
+    # Start at the top-left-most corner, then force TL -> TR -> BR -> BL.
+    start = min(range(4), key=lambda i: (ring[i][0] + ring[i][1], ring[i][0]))
+    ring = ring[start:] + ring[:start]
+    (x0, y0), (x1, y1), (x3, y3) = ring[0], ring[1], ring[3]
+    if (x1 - x0) * (y3 - y0) - (y1 - y0) * (x3 - x0) < 0:
+        ring = [ring[0], ring[3], ring[2], ring[1]]
+    return ring
 
 def crop_spot(img, pts, size=64):
-    pts = np.array(pts, dtype=np.float32)
-    if len(pts) != 4:                          # fallback if the polygon has more points
-        pts = cv2.boxPoints(cv2.minAreaRect(pts))
-    src = order_points(pts)
-    dst = np.array([[0, 0], [size-1, 0], [size-1, size-1], [0, size-1]], dtype=np.float32)
+    src = np.array(order_points(pts), dtype="float32")
+    dst = np.array([[0, 0], [size-1, 0], [size-1, size-1], [0, size-1]], dtype="float32")
     M = cv2.getPerspectiveTransform(src, dst)
-    return cv2.warpPerspective(img, M, (size, size))
+    return cv2.warpPerspective(img, M, (size, size), flags=cv2.INTER_LINEAR)
 ```
 
-**Check:** draw the polygons on one image first (green empty, red occupied), then view 20 random crops with labels. If crops look rotated, mirrored, or cut off, fix the corner order before anything else.
+The real functions in `src/crops.py` also validate the input (exactly 4 points, no duplicates). The quad is warped exactly as annotated, with no margin, and a bay is not square, so the warp stretches it on purpose.
+
+**Check:** draw the polygons on one image first (green empty, red occupied), then view 20 random spots across all three lots with their labels — that is `results/figures/crops_grid.png`, produced by notebook 02. If crops look rotated, mirrored, or cut off, fix the corner order before anything else.
 
 All crops become 64x64 so every feature vector has the same length.
 

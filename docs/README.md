@@ -24,9 +24,10 @@ What is actually built right now, versus what is a stub waiting for you.
 | Dataset download + import | `src/data.py`, `scripts/fetch_pklot.py` | done, 4,197 images in `PKLot` |
 | Load + polygon check (A2) | `notebooks/01`, `results/figures/check.jpg` | done, run and verified |
 | Notebook scaffolding | `notebooks/01…07` | done, cells are starting points |
+| Spot cropping (A3) | `src/crops.py` | done: `order_points` + `crop_spot`, verified on 20 crops (`results/figures/crops_grid.png`) |
+| Crop table (A4/A5) | `notebooks/02` Part 2 | not started |
 | Split definition (R1–R5) | `src/data.py` `get_split()` | stub |
 | CLAHE enhancement | `src/preprocess.py` | stub, raises `NotImplementedError` |
-| Spot cropping | `src/crops.py` | stub |
 | Features | `src/features.py` | stub |
 | Threshold baseline + SVM | `src/models.py` | stub |
 | Metrics | `src/evaluate.py` | stub |

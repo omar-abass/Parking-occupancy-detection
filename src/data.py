@@ -298,7 +298,8 @@ def spot_polygons(sample, width: int, height: int) -> list[tuple[list[tuple[int,
     Returns ``[(points, status), ...]``, ``points`` being integer ``(x, y)``
     pairs ready for OpenCV and ``status`` one of ``occupied``, ``not occupied``
     or ``unknown``. PKLot spaces are simple quadrilaterals, so only the first
-    ring of each polyline is used.
+    ring of each polyline is used. Polylines without a ring are skipped; 1,120
+    spots in ufpr04 are labelled but ship with an empty ``points`` list.
 
     Pure Python on purpose: ``src/data.py`` must stay importable without numpy.
     """
@@ -308,7 +309,7 @@ def spot_polygons(sample, width: int, height: int) -> list[tuple[list[tuple[int,
     spots = []
     for polyline in polylines:
         rings = getattr(polyline, "points", None) or []
-        if not rings:
+        if not rings or not rings[0]:
             continue
         points = [(int(round(x * width)), int(round(y * height))) for x, y in rings[0]]
         spots.append((points, getattr(polyline, "occupancy_status", "unknown")))

@@ -50,6 +50,7 @@ Result:
 |---|---|
 | Images in the FiftyOne dataset | **4,197** |
 | Spot labels | **322,080** — 167,686 empty, 129,193 occupied, 25,201 unknown |
+| Usable polygons | **320,960** — 1,120 `ufpr04` spots are labelled but carry an empty polygon and cannot be cropped |
 | Per lot | `pucpr` 2,670 · `ufpr05` 1,027 · `ufpr04` 500 |
 | Days per lot | 37 / 33 / 30 |
 | Per weather | sunny 3,150 · cloudy 747 · rainy 300 |

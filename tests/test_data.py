@@ -134,7 +134,11 @@ def test_spot_polygons_rounds_and_keeps_the_status():
 
 def test_spot_polygons_skips_polylines_without_points():
     sample = _sample_with(
-        [SimpleNamespace(points=[], occupancy_status="occupied"), _polyline([[0.5, 0.5]], "not occupied")]
+        [
+            SimpleNamespace(points=[], occupancy_status="occupied"),
+            SimpleNamespace(points=[[]], occupancy_status="occupied"),
+            _polyline([[0.5, 0.5]], "not occupied"),
+        ]
     )
 
     assert data.spot_polygons(sample, 10, 10) == [([(5, 5)], "not occupied")]

@@ -84,7 +84,7 @@ Dev B can't compute features on crops that don't exist yet. To avoid waiting:
 |---|---|---|---|---|---|
 | A1 | Environment (venv), repo, folder structure, `config.py` | 3 Dec | none | Both devs can `python -c "import cv2, skimage, sklearn, fiftyone"`; skeleton committed and pushed | done |
 | A2 | Load sample with FiftyOne, check lots and weather, draw polygons on one image | 3–4 Dec | A1 | `check.jpg` shows green/red polygons on the right spots; lot and weather counts printed | done |
-| A3 | `crop_spot` + `order_points`, view 20 random crops, verify corner order | 4–5 Dec | A2 | 20 crops look upright, not mirrored or twisted; labels match the crop contents | not started |
+| A3 | `crop_spot` + `order_points`, view 20 random crops, verify corner order | 4–5 Dec | A2 | 20 crops look upright, not mirrored or twisted; labels match the crop contents | done |
 | A4 | **Hand-off 1:** small sample table (~300 crops, one lot) to Dev B | **5 Dec** | A3 | Dev B has `crops.csv` + `crops/` for the sample | not started |
 | A5 | Full sampling (~400–500 images per lot, spread over days and weather), CLAHE, save all crops, build `crops.csv`, class balance and weather tables | 5–7 Dec | A3 | All 3 lots present; no `unknown`; balance tables saved in `results/tables/` | not started |
 | A6 | **Hand-off 2:** full `crops.csv` and crops folder to Dev B | **7 Dec** | A5 | Dev B confirms row count and lot distribution | not started |
