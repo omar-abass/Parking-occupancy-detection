@@ -18,6 +18,7 @@ print(ds.count_values("source"))    # {'pucpr': 2670, 'ufpr05': 1027, 'ufpr04': 
 | `data.build(name, overwrite)` | re-imports from disk, drops samples with missing media | after new images land |
 | `data.load_sample(per_lot=100)` | view with an even slice from each lot | quick experiments |
 | `data.fetch(per_lot=500, full=False)` | download + manifest + build | setup, or the CLI |
+| `data.spot_polygons(sample, w, h)` | spot quadrilaterals as integer pixels + status | drawing, cropping |
 
 `data.load_sample()` is deliberately not `ds.take(n)`: because `pucpr` has five times more images on disk, a blind random take gives you ~64% `pucpr` and quietly skews every number you compute. `load_sample(per_lot=100)` returns exactly 100 per lot.
 
@@ -65,16 +66,23 @@ Inside `parking_spaces.polylines`, each element has:
 | `space_id` | stable id of the space within that lot |
 | `label` | always `parking_space` |
 
-Normalised coordinates mean you must scale by the real image size, which is 1280×720 here but should be read from the file rather than assumed:
+Normalised coordinates mean you must scale by the real image size, which is 1280×720 here but should be read from the file rather than assumed. `data.spot_polygons()` does that projection for you:
 
 ```python
+from src.data import spot_polygons
+
 s = ds.first()
 img = cv2.imread(s.filepath)
 h, w = img.shape[:2]
-ring = np.array([(int(x * w), int(y * h)) for x, y in s.parking_spaces.polylines[0].points[0]])
+
+for points, status in spot_polygons(s, w, h):
+    colour = (0, 255, 0) if status == "not occupied" else (0, 0, 255)
+    cv2.polylines(img, [np.array(points)], True, colour, 2)
 ```
 
-Each image carries roughly 58–100 spaces, so 4,197 images is ~322,000 crop candidates before any filtering.
+By hand it is the same thing: `ring = np.array([(int(x * w), int(y * h)) for x, y in s.parking_spaces.polylines[0].points[0]])`.
+
+Each lot annotates a fixed set of spaces in every frame: `pucpr` 100, `ufpr05` 40, `ufpr04` 28. So 4,197 images is 322,080 crop candidates before any filtering. Anything parked outside that set is visible in the photo but not labelled, and is not part of this project.
 
 ## Traps that cost time here
 
@@ -86,5 +94,6 @@ Each image carries roughly 58–100 spaces, so 4,197 images is ~322,000 crop can
 | `DatabaseService failed to bind to port` | import aborts | run the command again |
 | Missing media | sample loads but `cv2.imread` returns `None` | rebuild so the sample is dropped, or filter on `os.path.exists` |
 | Coordinates look wrong | boxes shifted or tiny | they are normalised 0–1, multiply by width and height |
+| `len(ds)` returns 0 while samples load fine | the dataset was made `persistent`, and MongoDB's fast count does not survive the database restart on this machine | keep the default (rebuilt per process); never set `dataset.persistent = True` here |
 
 A leftover dataset document from a killed run is invisible to `list_datasets()` when it is non-persistent, which is why the error appears to come from nowhere. Deleting by name is always safe — the dataset is rebuilt from local files in under a minute.

@@ -53,7 +53,7 @@ Result:
 | Per lot | `pucpr` 2,670 · `ufpr05` 1,027 · `ufpr04` 500 |
 | Days per lot | 37 / 33 / 30 |
 | Per weather | sunny 3,150 · cloudy 747 · rainy 300 |
-| On disk | 1.57 GB |
+| On disk | 1.63 GB (media + `samples.json`) |
 
 The dataset holds more than the 1,500 selected images because an earlier full-fetch attempt had already pulled some shards. Of the 2,697 extra images, 2,475 are sunny — so **do not read the overall weather split as balanced**. For the weather ablation (E5), filter with `ds.match(F("weather.label") == "rainy")` and report the count you actually used. The selected 1,500 are balanced by construction: 225 sunny / 175 cloudy / 100 rainy per lot.
 

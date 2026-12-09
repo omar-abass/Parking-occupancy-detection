@@ -7,6 +7,7 @@ FiftyOne, OpenCV or a database. That is the point: CI can run them in seconds.
 import json
 from collections import Counter
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 from src import data
 
@@ -105,3 +106,40 @@ def test_quotas_never_exceed_availability():
     quota = data._quotas(available, per_lot=100)
     assert quota == {"sunny": 10, "cloudy": 2, "rainy": 0}
     assert sum(quota.values()) <= 100
+
+
+def _sample_with(polylines):
+    return SimpleNamespace(parking_spaces=SimpleNamespace(polylines=polylines))
+
+
+def _polyline(points, status):
+    return SimpleNamespace(points=[points], occupancy_status=status)
+
+
+def test_spot_polygons_scales_normalised_points_to_pixels():
+    sample = _sample_with(
+        [_polyline([[0.0, 0.0], [0.5, 0.0], [0.5, 0.5], [0.0, 0.5]], "occupied")]
+    )
+
+    assert data.spot_polygons(sample, 1280, 720) == [
+        ([(0, 0), (640, 0), (640, 360), (0, 360)], "occupied")
+    ]
+
+
+def test_spot_polygons_rounds_and_keeps_the_status():
+    sample = _sample_with([_polyline([[0.3333, 0.6667]], "unknown")])
+
+    assert data.spot_polygons(sample, 100, 100) == [([(33, 67)], "unknown")]
+
+
+def test_spot_polygons_skips_polylines_without_points():
+    sample = _sample_with(
+        [SimpleNamespace(points=[], occupancy_status="occupied"), _polyline([[0.5, 0.5]], "not occupied")]
+    )
+
+    assert data.spot_polygons(sample, 10, 10) == [([(5, 5)], "not occupied")]
+
+
+def test_spot_polygons_tolerates_a_sample_without_spaces():
+    assert data.spot_polygons(SimpleNamespace(), 1280, 720) == []
+    assert data.spot_polygons(SimpleNamespace(parking_spaces=None), 1280, 720) == []

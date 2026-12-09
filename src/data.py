@@ -233,7 +233,14 @@ def build(name: str = "PKLot", overwrite: bool = False):
     if overwrite and name in fo.list_datasets():
         fo.delete_dataset(name)
     dataset = fo.Dataset(name)
-    dataset.add_dir(str(root), dataset_type=fo.types.FiftyOneDataset)
+    # The importer prints one progress line per few hundred samples; the summary
+    # below is the useful part.
+    prev_progress = fo.config.show_progress_bars
+    fo.config.show_progress_bars = False
+    try:
+        dataset.add_dir(str(root), dataset_type=fo.types.FiftyOneDataset)
+    finally:
+        fo.config.show_progress_bars = prev_progress
 
     paths = dataset.values("filepath")
     ids = dataset.values("id")
@@ -246,12 +253,26 @@ def build(name: str = "PKLot", overwrite: bool = False):
 
 
 def load(name: str = "PKLot"):
-    """Return the local PKLot dataset, building it once if needed."""
+    """Return the local PKLot dataset, building it once if missing or stale.
+
+    A process that is killed leaves its dataset document behind, and on this
+    machine MongoDB then reports a sample count of 0 for it, so ``len(ds)``
+    lies. Comparing against a real count and rebuilding is cheaper than
+    debugging that, and re-importing takes about 20-50 s anyway.
+
+    Deliberately not ``dataset.persistent = True`` for the same reason: the
+    count does not survive the database restart here.
+    """
     import fiftyone as fo
 
     _use_project_store()
     if name in fo.list_datasets():
-        return fo.load_dataset(name)
+        dataset = fo.load_dataset(name)
+        rows = dataset.count("id")
+        if rows and rows == len(dataset):
+            return dataset
+        print(f"{name}: stale document ({len(dataset)} reported, {rows} samples), rebuilding")
+        return build(name, overwrite=True)
     return build(name)
 
 
@@ -269,6 +290,29 @@ def load_sample(per_lot: int = 100, seed: int = config.SEED):
         part = ds.match(fo.ViewField("source") == lot).take(per_lot, seed=seed)
         view = part if view is None else view.concat(part)
     return view
+
+
+def spot_polygons(sample, width: int, height: int) -> list[tuple[list[tuple[int, int]], str]]:
+    """Project a sample's parking-space polygons from 0-1 coordinates to pixels.
+
+    Returns ``[(points, status), ...]``, ``points`` being integer ``(x, y)``
+    pairs ready for OpenCV and ``status`` one of ``occupied``, ``not occupied``
+    or ``unknown``. PKLot spaces are simple quadrilaterals, so only the first
+    ring of each polyline is used.
+
+    Pure Python on purpose: ``src/data.py`` must stay importable without numpy.
+    """
+    spaces = getattr(sample, "parking_spaces", None)
+    polylines = getattr(spaces, "polylines", None) or []
+
+    spots = []
+    for polyline in polylines:
+        rings = getattr(polyline, "points", None) or []
+        if not rings:
+            continue
+        points = [(int(round(x * width)), int(round(y * height))) for x, y in rings[0]]
+        spots.append((points, getattr(polyline, "occupancy_status", "unknown")))
+    return spots
 
 
 # --- splits -----------------------------------------------------------------

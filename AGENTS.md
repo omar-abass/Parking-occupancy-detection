@@ -121,6 +121,7 @@ Keep the docs describing **the repo as it is now**, not the history of attempts.
 - Notebook cells must keep `id` fields (nbformat 4.5). Editing notebook JSON by hand can drop them; re-normalise and re-validate.
 - Polygon points are normalised 0–1; scale by the actual image size (1280×720, but read it).
 - `unknown` occupancy labels exist (25,201 of them) and must be dropped before training, not mapped to empty.
+- A killed process leaves its dataset document behind, and MongoDB then reports 0 samples for it on this machine, so `len(ds)` lies. `data.load()` detects the mismatch and rebuilds; never set `dataset.persistent = True` here.
 
 ## 10. Definition of done
 
