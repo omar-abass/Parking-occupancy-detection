@@ -292,14 +292,27 @@ def load_sample(per_lot: int = 100, seed: int = config.SEED):
     return view
 
 
+def polygon_pixels(polyline, width: int, height: int) -> list[tuple[int, int]] | None:
+    """Project one polyline's first ring from 0-1 coordinates to integer pixels.
+
+    Returns ``None`` for a polyline without a ring. 1,120 ufpr04 spots are
+    labelled but ship with an empty ``points`` list, so they cannot be cropped.
+
+    Pure Python on purpose: ``src/data.py`` must stay importable without numpy.
+    """
+    rings = getattr(polyline, "points", None) or []
+    if not rings or not rings[0]:
+        return None
+    return [(int(round(x * width)), int(round(y * height))) for x, y in rings[0]]
+
+
 def spot_polygons(sample, width: int, height: int) -> list[tuple[list[tuple[int, int]], str]]:
     """Project a sample's parking-space polygons from 0-1 coordinates to pixels.
 
     Returns ``[(points, status), ...]``, ``points`` being integer ``(x, y)``
     pairs ready for OpenCV and ``status`` one of ``occupied``, ``not occupied``
     or ``unknown``. PKLot spaces are simple quadrilaterals, so only the first
-    ring of each polyline is used. Polylines without a ring are skipped; 1,120
-    spots in ufpr04 are labelled but ship with an empty ``points`` list.
+    ring of each polyline is used. Polylines without a ring are skipped.
 
     Pure Python on purpose: ``src/data.py`` must stay importable without numpy.
     """
@@ -308,10 +321,9 @@ def spot_polygons(sample, width: int, height: int) -> list[tuple[list[tuple[int,
 
     spots = []
     for polyline in polylines:
-        rings = getattr(polyline, "points", None) or []
-        if not rings or not rings[0]:
+        points = polygon_pixels(polyline, width, height)
+        if points is None:
             continue
-        points = [(int(round(x * width)), int(round(y * height))) for x, y in rings[0]]
         spots.append((points, getattr(polyline, "occupancy_status", "unknown")))
     return spots
 

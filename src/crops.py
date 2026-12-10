@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import csv
 import math
+import random
+from pathlib import Path
 
 from . import config
+from .data import polygon_pixels
+
+COLUMNS = ["crop_path", "lot", "date", "weather", "label", "image_id", "spot_id"]
+LABELS = {"occupied": 1, "not occupied": 0}
 
 
 def order_points(pts) -> list[tuple[float, float]]:
@@ -61,3 +68,131 @@ def crop_spot(img, pts, size: int = config.CROP_SIZE):
     )
     matrix = cv2.getPerspectiveTransform(src, dst)
     return cv2.warpPerspective(img, matrix, (size, size), flags=cv2.INTER_LINEAR)
+
+
+def crop_filename(lot: str, image_name: str, spot_id: int) -> str:
+    """Name a crop after its lot, source frame and parking space."""
+    return f"{lot}_{Path(image_name).stem}_s{spot_id}.png"
+
+
+def label_of(status: str) -> int:
+    """Map a PKLot occupancy status to the 1 / 0 training label."""
+    try:
+        return LABELS[status]
+    except KeyError:
+        raise ValueError(f"not a trainable occupancy status: {status!r}") from None
+
+
+def build_crops(
+    samples,
+    out_dir: Path = config.CROPS_DIR,
+    csv_path: Path = config.CROPS_CSV,
+    per_image: int | None = None,
+    apply_enhance: bool = True,
+    overwrite: bool = True,
+) -> list[dict]:
+    """Crop every trainable spot in ``samples`` and write the crop table.
+
+    One row per spot. ``unknown`` labels are dropped, ``per_image`` optionally
+    keeps at most that many spots per image, and CLAHE is applied before saving
+    unless ``apply_enhance`` is false (that copy is what E5 compares against).
+    The CSV columns are the contract in ``docs/FLOW.md``.
+
+    Returns the rows in the order they were written.
+    """
+    import cv2
+
+    from .preprocess import enhance
+
+    if per_image is not None and per_image < 1:
+        raise ValueError(f"per_image must be positive or None, got {per_image}")
+
+    out_dir = Path(out_dir)
+    csv_path = Path(csv_path)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+
+    existing = sorted(out_dir.glob("*.png"))
+    if existing and not overwrite:
+        raise ValueError(
+            f"{out_dir} already holds {len(existing)} PNG files; pass overwrite=True to replace them"
+        )
+    for png in existing:
+        png.unlink()
+
+    rng = random.Random(config.SEED)
+    rows = []
+    names = set()
+    skipped = {"unknown": 0, "empty polygon": 0}
+
+    for sample in samples:
+        img = cv2.imread(sample.filepath)
+        if img is None:
+            raise FileNotFoundError(f"cannot read sample image: {sample.filepath}")
+        height, width = img.shape[:2]
+
+        spots = []
+        for polyline in sample.parking_spaces.polylines or []:
+            points = polygon_pixels(polyline, width, height)
+            if points is None:
+                skipped["empty polygon"] += 1
+                continue
+            status = polyline.occupancy_status
+            if status not in LABELS:
+                skipped["unknown"] += 1
+                continue
+            spots.append((points, status, polyline.space_id))
+
+        if per_image is not None and len(spots) > per_image:
+            spots = rng.sample(spots, per_image)
+
+        image_name = Path(sample.filepath).name
+        for points, status, spot_id in spots:
+            crop = crop_spot(img, points)
+            if apply_enhance:
+                crop = enhance(crop)
+
+            name = crop_filename(sample.source, image_name, spot_id)
+            if name in names:
+                raise ValueError(f"duplicate crop filename: {name}")
+            names.add(name)
+
+            png = out_dir / name
+            if not cv2.imwrite(str(png), crop):
+                raise OSError(f"could not write crop: {png}")
+
+            rows.append(
+                {
+                    "crop_path": _csv_path(png),
+                    "lot": sample.source,
+                    "date": sample.date.isoformat(),
+                    "weather": sample.weather.label,
+                    "label": label_of(status),
+                    "image_id": image_name,
+                    "spot_id": spot_id,
+                }
+            )
+
+    if not rows:
+        raise ValueError("no crops built: the selection has no labelled spot with a polygon")
+
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    occupied = sum(1 for row in rows if row["label"] == 1)
+    print(
+        f"crops: {len(rows)} written ({occupied} occupied, {len(rows) - occupied} empty; "
+        f"skipped {skipped['unknown']} unknown, {skipped['empty polygon']} empty polygons)"
+    )
+    print(f"table: {csv_path}")
+    return rows
+
+
+def _csv_path(png: Path) -> str:
+    """Store crop paths relative to the repo root when possible."""
+    try:
+        return png.resolve().relative_to(config.ROOT).as_posix()
+    except ValueError:
+        return png.resolve().as_posix()

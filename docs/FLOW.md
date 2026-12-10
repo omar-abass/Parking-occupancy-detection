@@ -55,9 +55,9 @@ Everything below is the path a single image takes.
 | # | Stage | Code | Notebook | Output | Status |
 |---|---|---|---|---|---|
 | 1 | Fetch + import | `src/data.py` | — | `data/huggingface/`, dataset `PKLot` | done |
-| 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | stub |
-| 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | partial (A3: order + warp) |
-| 4 | Crop table | — | 02 | `data/crops.csv` | stub |
+| 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | done |
+| 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | done (A3 order + warp) |
+| 4 | Crop table | `src/crops.py` `build_crops()` | 02 | `data/crops.csv` | partial (A4 sample; full set A5) |
 | 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | stub |
 | 6 | Features | `src/features.py` | 03 | `X` matrix | stub |
 | 7 | Baseline + models | `src/models.py` | 03, 04 | fitted model | stub |
@@ -75,11 +75,11 @@ These are the only things the two work streams need to agree on. Details in [`WO
 
 | Column | Type | Example |
 |---|---|---|
-| `crop_path` | string | `data/crops/pucpr_2012-09-11_15-16-58_s12.png` |
+| `crop_path` | string | `data/crops/pucpr_2012-10-29_16_03_23_s82.png` |
 | `lot` | string | `pucpr` |
-| `date` | date | `2012-09-11` |
+| `date` | date | `2012-10-29` |
 | `weather` | string | `sunny` |
-| `label` | string | `occupied` / `empty` (drop `unknown`) |
+| `label` | int | `1` = occupied, `0` = not occupied (`unknown` rows are dropped) |
 | `image_id` | string | source image filename, used to group splits |
 | `spot_id` | int | the polygon's `space_id` |
 
@@ -91,6 +91,7 @@ These are the only things the two work streams need to agree on. Details in [`WO
 - `crop_spot(img, pts, size=64)` perspective-warps exactly the annotated quad into a 64×64 BGR crop (`INTER_LINEAR`, no margin). A bay is not square, so the warp stretches it on purpose.
 - CLAHE is not applied here: `preprocess.enhance()` runs before saving, which is what lets E5 rebuild the same crops without it.
 - 1,120 `ufpr04` spots have an empty polygon. They cannot be cropped and are dropped, never relabelled as empty.
+- `build_crops(samples, per_image=None, apply_enhance=True, overwrite=True)` does the whole table: crops, optionally enhances, writes the PNGs and the CSV, drops and counts `unknown`, and returns the rows. `per_image` caps spots per frame for the A4 sample; A5 calls it with no cap. `apply_enhance=False` plus a different output dir is the E5 set.
 
 **Feature matrix** — `X: (n_crops, n_features) float32`, one row per `crops.csv` row, same order. `y: (n_crops,) int8` with `1 = occupied`.
 

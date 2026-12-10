@@ -147,3 +147,15 @@ def test_spot_polygons_skips_polylines_without_points():
 def test_spot_polygons_tolerates_a_sample_without_spaces():
     assert data.spot_polygons(SimpleNamespace(), 1280, 720) == []
     assert data.spot_polygons(SimpleNamespace(parking_spaces=None), 1280, 720) == []
+
+
+def test_polygon_pixels_scales_and_rounds_one_ring():
+    polyline = SimpleNamespace(points=[[[0.5, 0.5], [1.0, 0.25], [0.3333, 0.6667]]])
+
+    assert data.polygon_pixels(polyline, 100, 100) == [(50, 50), (100, 25), (33, 67)]
+
+
+def test_polygon_pixels_returns_none_for_an_empty_ring():
+    assert data.polygon_pixels(SimpleNamespace(points=[]), 10, 10) is None
+    assert data.polygon_pixels(SimpleNamespace(points=[[]]), 10, 10) is None
+    assert data.polygon_pixels(SimpleNamespace(), 10, 10) is None

@@ -134,7 +134,7 @@ Parking-occupancy-detection/
 │   ├── config.py           constants: seed, crop size, paths
 │   ├── data.py             download subset, build the FiftyOne dataset
 │   ├── preprocess.py       CLAHE enhancement
-│   ├── crops.py            order_points, crop_spot
+│   ├── crops.py            order_points, crop_spot, build_crops
 │   ├── features.py         edge density, LBP, HSV, HOG, blob ratio
 │   ├── models.py           threshold baseline, SVM training
 │   ├── evaluate.py         metrics, confusion matrix, count error
