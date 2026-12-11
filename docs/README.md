@@ -34,7 +34,7 @@ What is actually built right now, versus what is a stub waiting for you.
 | Split definition (R1–R5) | `src/data.py` `get_split()` / `get_run()` | done: by-lot and by-day, presets in `RUNS`, image-level leak check; sizes in `results/tables/split_summary.csv` |
 | Features | `src/features.py` | stub |
 | Threshold baseline + SVM | `src/models.py` | stub |
-| Metrics | `src/evaluate.py` | stub |
+| Metrics | `src/evaluate.py` | done: `report()` writes the confusion figure, `metrics_<name>.csv` and the per-image `count_error_<name>.csv` |
 | Full-image demo | `src/demo.py` | stub |
 | CI (lint, tests, docs, notebooks) | `.github/workflows/ci.yml` | done, see [`06-ci.md`](06-ci.md) |
 

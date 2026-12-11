@@ -530,7 +530,7 @@ Optional extras, cheap and good for discussion: logistic regression and Random F
 
 ### 6. Evaluation and demo
 
-Per spot: accuracy, precision, recall, F1, confusion matrix, broken down per lot and per weather. Per image: compare predicted free-spot count with the true count, report the average absolute error.
+Per spot: accuracy, precision, recall, F1, confusion matrix, broken down per lot and per weather. Per image: compare predicted free-spot count with the true count, report the average absolute error. `report()` saves the confusion figure and both tables under `results/figures/` and `results/tables/`.
 
 Demo (`06_demo_overlay`): for a test image, enhance, loop its spots, crop, compute features, predict, draw green (empty) or red (occupied) polygons, write "Free: X / Total" in a corner. Include 2–3 examples in the report plus one failure case.
 
@@ -617,7 +617,7 @@ Agree on these on day 1 and don't change them without telling each other — ful
 1. **The crop table** `data/crops.csv`: `crop_path | lot | date | weather | label | image_id | spot_id`, where `label` 1 = occupied, 0 = not occupied, `unknown` already removed, crops are 64x64 BGR PNG enhanced with CLAHE. The E5 copy (`data/crops_no_clahe.csv` + `data/crops_no_clahe/`) has the same rows and order, only `crop_path` differs.
 2. **`features(crop_bgr) -> np.ndarray`** — 1D vector, same length for every crop (Dev B writes, Dev A uses).
 3. **`get_split(df, train_lots, test_lots) -> (train_df, test_df)`** (Dev A writes, Dev B uses).
-4. **`report(y_true, y_pred, name) -> dict`** — accuracy, precision, recall, F1, saves the confusion matrix figure (Dev A writes, Dev B uses).
+4. **`report(y_true, y_pred, name, *, df=None) -> dict`** — accuracy, precision, recall, F1 and the confusion matrix figure; pass the aligned test frame as `df` to add per-lot/per-weather scores and the free-spot count error (Dev A writes, Dev B uses).
 
 ### What each dev studies first
 

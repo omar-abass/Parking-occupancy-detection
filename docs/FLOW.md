@@ -58,10 +58,10 @@ Everything below is the path a single image takes.
 | 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | done |
 | 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | done (A3 order + warp) |
 | 4 | Crop table | `src/crops.py` `build_crops()` | 02 | `data/crops.csv`, `data/crops_no_clahe.csv` | done (A5: 75,534 crops per set) |
-| 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | stub |
+| 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | done (A7: by lot and by day) |
 | 6 | Features | `src/features.py` | 03 | `X` matrix | stub |
 | 7 | Baseline + models | `src/models.py` | 03, 04 | fitted model | stub |
-| 8 | Metrics | `src/evaluate.py` | 04, 05 | tables, confusion matrix | stub |
+| 8 | Metrics | `src/evaluate.py` | 04, 05 | tables, confusion matrix | done (A8: metrics, breakdown, count error) |
 | 9 | Demo overlay | `src/demo.py` | 06 | annotated image | stub |
 | 10 | Optional CNN | `src/models.py` | 07 | comparison row | not started |
 
