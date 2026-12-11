@@ -19,10 +19,10 @@ Run from the repo root so the relative paths in `src/config.py` resolve. The not
 | `03_features_baseline` | features + threshold baseline | `results/tables/` E1 numbers | `src/features.py`, `src/models.py` |
 | `04_svm_and_cross_lot` | SVM tuning, cross-lot runs R1–R4 | E2–E4 numbers | notebook 02 output |
 | `05_error_analysis` | wrong predictions grouped by cause | figures for the report | notebook 04 |
-| `06_demo_overlay` | full image with coloured spots and a free-space count | demo image/GIF | `src/demo.py` |
+| `06_demo_overlay` | full-frame occupancy predictions on annotated PKLot polygons | annotated images in `results/figures/` | local PKLot images/annotations and a compatible saved model |
 | `07_extension_cnn` | optional small CNN on the same crops and splits | E5/E6 if attempted | everything above |
 
-Notebook 01 and notebook 02 run today, end to end. Notebooks 03 and later import functions that are still `NotImplementedError`.
+Notebooks 01 and 02 have saved outputs. Notebooks 03–05 are unexecuted in the current checkout; the experiment notebooks also need crop assets and `data.get_split()` is still unimplemented. Notebook 06 does not fetch data or train a model: it runs only when local PKLot images/annotations and a compatible fitted model are available. Notebook 07 is optional.
 
 ## The notebook → `src` rule
 
