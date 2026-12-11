@@ -566,6 +566,8 @@ DEV A: evaluation code + demo overlay  <-------------- predictions from DEV B's 
 | 15 Dec | Code freeze — afterwards only bug fixes and report work |
 | 18 Dec | Submit (19 Dec is a buffer, not a work day) |
 
+The delivered snapshot, exact counts, SHA-256 hashes and a one-minute confirmation snippet are in [`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ### Steps in detail
 
 **Dev A — Data and Evaluation**

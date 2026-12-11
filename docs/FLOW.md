@@ -87,6 +87,8 @@ These are the only things the two work streams need to agree on. Details in [`WO
 
 The A5 table is 450 frames per lot (45/35/20 sunny/cloudy/rainy, round-robin over days, frames with fewer than 25 trainable spots skipped), **75,534 rows**: 53,030 empty, 22,504 occupied, 0 `unknown`. E5 compares against an unenhanced copy in `data/crops_no_clahe.csv` + `data/crops_no_clahe/`; it is built from the same frame list and order, so the two tables differ only in `crop_path`.
 
+The frozen hand-off record — exact counts, SHA-256 fingerprints, a pandas-only confirmation snippet and rebuild instructions — is in [`HANDOFF.md`](HANDOFF.md).
+
 **Crops** — `src/crops.py`:
 
 - `order_points(pts)` returns the polygon's corners as TL, TR, BR, BL. The source mix windings (39,026 of 320,960 quads are clockwise), so the order is normalised by angle around the centroid; warping one un-reordered mirrors the crop.

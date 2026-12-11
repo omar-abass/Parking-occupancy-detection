@@ -87,7 +87,7 @@ Dev B can't compute features on crops that don't exist yet. To avoid waiting:
 | A3 | `crop_spot` + `order_points`, view 20 random crops, verify corner order | 4–5 Dec | A2 | 20 crops look upright, not mirrored or twisted; labels match the crop contents | done |
 | A4 | **Hand-off 1:** small sample table (~300 crops, one lot) to Dev B | **5 Dec** | A3 | Dev B has `crops.csv` + `crops/` for the sample | done |
 | A5 | Full sampling (~400–500 images per lot, spread over days and weather), CLAHE, save all crops, build `crops.csv`, class balance and weather tables | 5–7 Dec | A3 | All 3 lots present; no `unknown`; balance tables saved in `results/tables/` | done |
-| A6 | **Hand-off 2:** full `crops.csv` and crops folder to Dev B | **7 Dec** | A5 | Dev B confirms row count and lot distribution | not started |
+| A6 | **Hand-off 2:** full `crops.csv` and crops folder to Dev B | **7 Dec** | A5 | Dev B confirms row count and lot distribution | done |
 | A7 | `get_split` for R1–R5 (cross-lot and by-day) | 7–8 Dec | A5 | No image appears in both train and test of any run; a unit check proves it | not started |
 | A8 | `evaluate.py`: metrics, confusion matrix, per-lot and per-weather breakdown, free-spot count error | 8–10 Dec | A7 | `report()` returns the metric dict and saves the figure; tested with the dummy predictor | not started |
 | A9 | Full-image demo: predict per spot, green/red polygons, "Free: X / Total" | 10–12 Dec | A8 + model from B | 2–3 demo images produced with the real model | not started |

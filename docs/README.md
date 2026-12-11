@@ -13,6 +13,7 @@ Read in order the first time. Each file is self-contained afterwards.
 | 4 | [`04-loading-data.md`](04-loading-data.md) | Building the FiftyOne dataset offline, field names, known traps |
 | 5 | [`05-notebooks.md`](05-notebooks.md) | Kernel setup, run order, the notebook → `src/` rule |
 | 6 | [`06-ci.md`](06-ci.md) | What CI checks, what it deliberately skips, how to run it locally |
+| — | [`HANDOFF.md`](HANDOFF.md) | What Dev B receives: counts, hashes, load/confirm snippet, caveats |
 
 ## Status
 
@@ -29,6 +30,7 @@ What is actually built right now, versus what is a stub waiting for you.
 | Hand-off crop table (A4) | `notebooks/02` Part 2a, `src/crops.py` `build_crops()` | done: 300 CLAHE crops from `pucpr` in `data/crops.csv` + `data/crops/` |
 | Full crop table (A5) | `notebooks/02` Part 2b, `src/data.py` `select_frames()` | done: 450 frames/lot, 75,534 CLAHE crops, plus the E5 no-CLAHE copy |
 | Balance / weather tables | `results/tables/crops_full_*.csv` | done: 3 tables from the full table |
+| Hand-off 2 (A6) | `docs/HANDOFF.md`, `results/tables/crops_handoff.csv` | done: 75,534 rows per set, 450 images/lot, hashes and confirmation recorded |
 | Split definition (R1–R5) | `src/data.py` `get_split()` | stub |
 | Features | `src/features.py` | stub |
 | Threshold baseline + SVM | `src/models.py` | stub |
