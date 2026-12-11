@@ -123,6 +123,7 @@ Keep the docs describing **the repo as it is now**, not the history of attempts.
 - `unknown` occupancy labels exist (25,201 of them) and must be dropped before training, not mapped to empty.
 - Some spots have no geometry: 1,120 `ufpr04` spots are labelled `not occupied` with `points: [[]]`. They cannot be cropped; drop and count them, never treat them as empty crops.
 - Some `pucpr` frames are almost entirely `unknown` (one sunny frame has 99/100). Sampling frames by weather alone can return far fewer crops than expected; filter candidate frames by how many spots are actually trainable before capping spots per image.
+- E5 compares CLAHE against no CLAHE, so both crop sets must come from the same frame list and order. Build them in one run and assert the two tables match except `crop_path`; a second independent selection would confound the ablation.
 - A killed process leaves its dataset document behind, and on this machine MongoDB then reports 0 or a stale count (e.g. 12,416) for it, so `len(ds)` lies. `data.load()` detects the mismatch and rebuilds; never set `dataset.persistent = True` here.
 
 ## 10. Definition of done

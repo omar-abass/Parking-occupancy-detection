@@ -15,14 +15,14 @@ Run from the repo root so the relative paths in `src/config.py` resolve. The not
 | Notebook | Purpose | Produces | Blocked on |
 |---|---|---|---|
 | `01_load_and_check` | load the dataset, confirm lots/weather, draw polygons on one image | `results/figures/check.jpg` | nothing |
-| `02_build_crops` | crop every spot, enhance, write the crop table | `results/figures/crops_{grid,pair,sample_crops}.png`, then `data/crops/`, `data/crops.csv` | Part 2b sampling in A5 |
+| `02_build_crops` | crop every spot, enhance, write the crop table | `results/figures/crops_{grid,pair,sample_crops,full_crops_grid}.png`, `data/crops/`, `data/crops.csv`, the E5 no-CLAHE set, `results/tables/crops_*` | nothing |
 | `03_features_baseline` | features + threshold baseline | `results/tables/` E1 numbers | `src/features.py`, `src/models.py` |
 | `04_svm_and_cross_lot` | SVM tuning, cross-lot runs R1–R4 | E2–E4 numbers | notebook 02 output |
 | `05_error_analysis` | wrong predictions grouped by cause | figures for the report | notebook 04 |
 | `06_demo_overlay` | full image with coloured spots and a free-space count | demo image/GIF | `src/demo.py` |
 | `07_extension_cnn` | optional small CNN on the same crops and splits | E5/E6 if attempted | everything above |
 
-Notebook 01 and parts 1 and 2a of notebook 02 are runnable today; Part 2b is the A5 placeholder. Notebooks 03 and later import functions that are still `NotImplementedError`.
+Notebook 01 and notebook 02 run today, end to end. Notebooks 03 and later import functions that are still `NotImplementedError`.
 
 ## The notebook → `src` rule
 

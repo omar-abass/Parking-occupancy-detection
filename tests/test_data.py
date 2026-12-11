@@ -89,6 +89,78 @@ def test_select_subset_returns_everything_when_the_lot_is_small():
     assert len(data.select_subset(samples, per_lot=500)) == 3
 
 
+def make_frame(lot: str, weather: str, when: str, index: int, spots: int = 25):
+    return SimpleNamespace(
+        filepath=f"data/data_0/{lot}_{weather}_{when}_{index:03d}.jpg",
+        source=lot,
+        weather=SimpleNamespace(label=weather),
+        date=date.fromisoformat(when),
+        parking_spaces=SimpleNamespace(
+            polylines=[
+                SimpleNamespace(
+                    points=[[[0.0, 0.0], [0.5, 0.0], [0.5, 0.5], [0.0, 0.5]]],
+                    occupancy_status="not occupied",
+                )
+                for _ in range(spots)
+            ]
+        ),
+    )
+
+
+def make_frames(per_day=1, days=5, lots=LOTS, weathers=WEATHERS, spots=25):
+    """Synthetic FiftyOne-style samples with ``spots`` trainable polygons each."""
+    frames = []
+    for lot in lots:
+        for w_index, weather in enumerate(weathers):
+            for d in range(days):
+                for _ in range(per_day):
+                    when = day(w_index * days * 2 + d)
+                    frames.append(make_frame(lot, weather, when, len(frames), spots))
+    return frames
+
+
+def test_trainable_spots_ignores_unknown_and_empty_rings():
+    ring = [[0.0, 0.0], [0.5, 0.0], [0.5, 0.5], [0.0, 0.5]]
+    sample = SimpleNamespace(
+        parking_spaces=SimpleNamespace(
+            polylines=[
+                SimpleNamespace(points=[ring], occupancy_status="occupied"),
+                SimpleNamespace(points=[[]], occupancy_status="not occupied"),
+                SimpleNamespace(points=[ring], occupancy_status="unknown"),
+                SimpleNamespace(points=[], occupancy_status="occupied"),
+            ]
+        )
+    )
+
+    assert data.trainable_spots(sample) == 1
+    assert data.trainable_spots(SimpleNamespace()) == 0
+
+
+def test_select_frames_takes_the_requested_number_per_lot():
+    frames = data.select_frames(make_frames(per_day=10, days=5), per_lot=100)
+    assert Counter(frame.source for frame in frames) == {lot: 100 for lot in LOTS}
+
+
+def test_select_frames_skips_frames_below_the_spot_threshold():
+    thin = make_frames(per_day=1, days=5, spots=24)
+    assert data.select_frames(thin, per_lot=100, min_spots=25) == []
+
+    full = make_frames(per_day=1, days=5, spots=25)
+    assert len(data.select_frames(full, per_lot=100, min_spots=25)) == 45
+
+
+def test_select_frames_spreads_over_days_instead_of_taking_the_first_rows():
+    frames = data.select_frames(make_frames(per_day=1, days=200), per_lot=100)
+    assert len({frame.date for frame in frames}) == 100
+
+
+def test_select_frames_is_deterministic():
+    frames = make_frames(per_day=3, days=5)
+    first = [frame.filepath for frame in data.select_frames(frames, per_lot=40)]
+    second = [frame.filepath for frame in data.select_frames(frames, per_lot=40)]
+    assert first == second
+
+
 def test_save_manifest_records_every_choice(tmp_path, monkeypatch):
     monkeypatch.setattr(data, "MANIFEST", tmp_path / "subset.json")
     chosen = data.select_subset(make_dataset(per_day=2, days=4), per_lot=10)

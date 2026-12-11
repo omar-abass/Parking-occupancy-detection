@@ -57,7 +57,7 @@ Everything below is the path a single image takes.
 | 1 | Fetch + import | `src/data.py` | — | `data/huggingface/`, dataset `PKLot` | done |
 | 2 | Enhance | `src/preprocess.py` | 02 | in-memory image | done |
 | 3 | Crop spots | `src/crops.py` | 02 | `data/crops/*.png` | done (A3 order + warp) |
-| 4 | Crop table | `src/crops.py` `build_crops()` | 02 | `data/crops.csv` | partial (A4 sample; full set A5) |
+| 4 | Crop table | `src/crops.py` `build_crops()` | 02 | `data/crops.csv`, `data/crops_no_clahe.csv` | done (A5: 75,534 crops per set) |
 | 5 | Split definition | `src/data.py` `get_split()` | 04 | train/test frames per run | stub |
 | 6 | Features | `src/features.py` | 03 | `X` matrix | stub |
 | 7 | Baseline + models | `src/models.py` | 03, 04 | fitted model | stub |
@@ -85,13 +85,16 @@ These are the only things the two work streams need to agree on. Details in [`WO
 
 `image_id` is what makes a leak-free split possible: split **by image or by day**, never by row, because crops from one image are near-duplicates.
 
+The A5 table is 450 frames per lot (45/35/20 sunny/cloudy/rainy, round-robin over days, frames with fewer than 25 trainable spots skipped), **75,534 rows**: 53,030 empty, 22,504 occupied, 0 `unknown`. E5 compares against an unenhanced copy in `data/crops_no_clahe.csv` + `data/crops_no_clahe/`; it is built from the same frame list and order, so the two tables differ only in `crop_path`.
+
 **Crops** — `src/crops.py`:
 
 - `order_points(pts)` returns the polygon's corners as TL, TR, BR, BL. The source mix windings (39,026 of 320,960 quads are clockwise), so the order is normalised by angle around the centroid; warping one un-reordered mirrors the crop.
 - `crop_spot(img, pts, size=64)` perspective-warps exactly the annotated quad into a 64×64 BGR crop (`INTER_LINEAR`, no margin). A bay is not square, so the warp stretches it on purpose.
-- CLAHE is not applied here: `preprocess.enhance()` runs before saving, which is what lets E5 rebuild the same crops without it.
+- CLAHE is not applied here: `preprocess.enhance()` runs before saving, which is what lets E5 rebuild the same crops without it. A5 writes the unenhanced copy to `CROPS_NO_CLAHE_DIR` / `CROPS_NO_CLAHE_CSV` from the identical frame list.
 - 1,120 `ufpr04` spots have an empty polygon. They cannot be cropped and are dropped, never relabelled as empty.
 - `build_crops(samples, per_image=None, apply_enhance=True, overwrite=True)` does the whole table: crops, optionally enhances, writes the PNGs and the CSV, drops and counts `unknown`, and returns the rows. `per_image` caps spots per frame for the A4 sample; A5 calls it with no cap. `apply_enhance=False` plus a different output dir is the E5 set.
+- `data.select_frames(ds, per_lot=450, min_spots=25)` is the A5 selection: same weather quota and day round-robin as the fetch, but over dataset samples, skipping frames with too few trainable spots.
 
 **Feature matrix** — `X: (n_crops, n_features) float32`, one row per `crops.csv` row, same order. `y: (n_crops,) int8` with `1 = occupied`.
 

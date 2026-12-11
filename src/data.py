@@ -96,17 +96,14 @@ def _quotas(available: dict, per_lot: int) -> dict:
     return quota
 
 
-def select_subset(samples: list[dict], per_lot: int = 500) -> list[dict]:
-    """Pick ``per_lot`` samples per parking lot, spread over days and weather.
+def _filepath(item) -> str:
+    """Read a filepath from a label dict or a FiftyOne sample."""
+    return item["filepath"] if isinstance(item, dict) else item.filepath
 
-    Taking the first N rows instead would give you one lot on one day, which is
-    the classic way to get a model that only works on that day.
-    """
-    by_lot = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
-    for sample in samples:
-        by_lot[sample["source"]][weather_of(sample)][date_of(sample)].append(sample)
 
-    chosen: list[dict] = []
+def _pick(by_lot, per_lot: int) -> list:
+    """Apply the weather quotas and round-robin over days to grouped samples."""
+    chosen: list = []
     for lot in LOT_ORDER + [name for name in by_lot if name not in LOT_ORDER]:
         if lot not in by_lot:
             continue
@@ -115,7 +112,7 @@ def select_subset(samples: list[dict], per_lot: int = 500) -> list[dict]:
 
         for weather, want in quota.items():
             days = by_lot[lot].get(weather, {})
-            buckets = [sorted(days[d], key=lambda s: s["filepath"]) for d in sorted(days)]
+            buckets = [sorted(days[d], key=_filepath) for d in sorted(days)]
             picked, i = [], 0
             # round-robin over days, so the picks are spread through time
             while len(picked) < want and any(i < len(b) for b in buckets):
@@ -125,6 +122,48 @@ def select_subset(samples: list[dict], per_lot: int = 500) -> list[dict]:
                 i += 1
             chosen.extend(picked)
     return chosen
+
+
+def select_subset(samples: list[dict], per_lot: int = 500) -> list[dict]:
+    """Pick ``per_lot`` samples per parking lot, spread over days and weather.
+
+    Taking the first N rows instead would give you one lot on one day, which is
+    the classic way to get a model that only works on that day.
+    """
+    by_lot = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for sample in samples:
+        by_lot[sample["source"]][weather_of(sample)][date_of(sample)].append(sample)
+    return _pick(by_lot, per_lot)
+
+
+def trainable_spots(sample) -> int:
+    """Count spots that have a polygon and an occupied / not occupied label."""
+    spaces = getattr(sample, "parking_spaces", None)
+    polylines = getattr(spaces, "polylines", None) or []
+
+    total = 0
+    for polyline in polylines:
+        rings = getattr(polyline, "points", None) or []
+        status = getattr(polyline, "occupancy_status", "unknown")
+        if rings and rings[0] and status in ("occupied", "not occupied"):
+            total += 1
+    return total
+
+
+def select_frames(samples, per_lot: int = 450, min_spots: int = 25) -> list:
+    """Pick ``per_lot`` frames per lot, spread over days and weather.
+
+    The selection is ``select_subset()``'s quota and round-robin over FiftyOne
+    samples instead of label dicts. Frames with fewer than ``min_spots``
+    trainable spots are skipped, so a mostly-``unknown`` frame cannot take a
+    quota slot and contribute almost no crops.
+    """
+    by_lot = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for sample in samples:
+        if trainable_spots(sample) < min_spots:
+            continue
+        by_lot[sample.source][sample.weather.label][str(sample.date)].append(sample)
+    return _pick(by_lot, per_lot)
 
 
 def fetch_subset(samples: list[dict], workers: int = 8) -> dict:

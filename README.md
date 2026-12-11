@@ -117,8 +117,10 @@ Parking-occupancy-detection/
 ├── .gitignore
 ├── .github/workflows/      CI: lint, tests, dependency resolution
 ├── data/                   not tracked by Git
-│   ├── crops/              spot images saved as PNG
+│   ├── crops/              spot images saved as PNG (CLAHE)
 │   ├── crops.csv           one row per spot: crop_path, lot, date, weather, label, image_id, spot_id
+│   ├── crops_no_clahe/     the same crops without CLAHE, for E5
+│   ├── crops_no_clahe.csv  same rows and order as crops.csv, different crop_path
 │   ├── pklot_subset.json   manifest: which images were fetched and why
 │   └── huggingface/        PKLot mirror (labels + images), by the fetch script
 ├── notebooks/
@@ -324,7 +326,7 @@ Pick the **Python 3.11 (ip-parking)** kernel in each notebook. If it is missing,
 | Notebook | Purpose |
 |---|---|
 | `01_load_and_check` | Load the sample, print lots/weather, draw polygons on one image |
-| `02_build_crops` | Sample images, enhance, crop every spot, build `crops.csv` |
+| `02_build_crops` | Select frames, enhance, crop every spot, build `crops.csv` and the E5 copy |
 | `03_features_baseline` | Features and the threshold baseline (E1) |
 | `04_svm_and_cross_lot` | SVM tuning and cross-lot runs R1–R4 |
 | `05_error_analysis` | Wrong predictions grouped by cause |
@@ -342,6 +344,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CROPS_DIR = DATA / "crops"
 CROPS_CSV = DATA / "crops.csv"
+CROPS_NO_CLAHE_DIR = DATA / "crops_no_clahe"
+CROPS_NO_CLAHE_CSV = DATA / "crops_no_clahe.csv"
 RESULTS = ROOT / "results"
 
 SEED = 42
@@ -608,7 +612,7 @@ Also: for E5, Dev A saves a **second crop set without CLAHE**. Dev B asks for it
 
 Agree on these on day 1 and don't change them without telling each other — full details and signatures in [`WORK_SPLIT.md`](WORK_SPLIT.md#2-the-four-contracts):
 
-1. **The crop table** `data/crops.csv`: `crop_path | lot | date | weather | label | image_id | spot_id`, where `label` 1 = occupied, 0 = not occupied, `unknown` already removed, crops are 64x64 BGR PNG enhanced with CLAHE.
+1. **The crop table** `data/crops.csv`: `crop_path | lot | date | weather | label | image_id | spot_id`, where `label` 1 = occupied, 0 = not occupied, `unknown` already removed, crops are 64x64 BGR PNG enhanced with CLAHE. The E5 copy (`data/crops_no_clahe.csv` + `data/crops_no_clahe/`) has the same rows and order, only `crop_path` differs.
 2. **`features(crop_bgr) -> np.ndarray`** — 1D vector, same length for every crop (Dev B writes, Dev A uses).
 3. **`get_split(df, train_lots, test_lots) -> (train_df, test_df)`** (Dev A writes, Dev B uses).
 4. **`report(y_true, y_pred, name) -> dict`** — accuracy, precision, recall, F1, saves the confusion matrix figure (Dev A writes, Dev B uses).

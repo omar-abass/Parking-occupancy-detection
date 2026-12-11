@@ -27,7 +27,8 @@ What is actually built right now, versus what is a stub waiting for you.
 | Spot cropping (A3) | `src/crops.py` | done: `order_points` + `crop_spot`, verified on 20 crops (`results/figures/crops_grid.png`) |
 | CLAHE enhancement | `src/preprocess.py` | done: `enhance()` (LAB, CLAHE on L) |
 | Hand-off crop table (A4) | `notebooks/02` Part 2a, `src/crops.py` `build_crops()` | done: 300 CLAHE crops from `pucpr` in `data/crops.csv` + `data/crops/` |
-| Full crop table (A5) | `notebooks/02` Part 2b | not started; all 3 lots, plus an unenhanced set for E5 |
+| Full crop table (A5) | `notebooks/02` Part 2b, `src/data.py` `select_frames()` | done: 450 frames/lot, 75,534 CLAHE crops, plus the E5 no-CLAHE copy |
+| Balance / weather tables | `results/tables/crops_full_*.csv` | done: 3 tables from the full table |
 | Split definition (R1–R5) | `src/data.py` `get_split()` | stub |
 | Features | `src/features.py` | stub |
 | Threshold baseline + SVM | `src/models.py` | stub |

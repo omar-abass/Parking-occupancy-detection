@@ -4,6 +4,8 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 CROPS_DIR = DATA / "crops"
 CROPS_CSV = DATA / "crops.csv"
+CROPS_NO_CLAHE_DIR = DATA / "crops_no_clahe"
+CROPS_NO_CLAHE_CSV = DATA / "crops_no_clahe.csv"
 RESULTS = ROOT / "results"
 
 SEED = 42

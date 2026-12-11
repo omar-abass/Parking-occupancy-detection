@@ -58,6 +58,8 @@ Result:
 
 The dataset holds more than the 1,500 selected images because an earlier full-fetch attempt had already pulled some shards. Of the 2,697 extra images, 2,475 are sunny — so **do not read the overall weather split as balanced**. For the weather ablation (E5), filter with `ds.match(F("weather.label") == "rainy")` and report the count you actually used. The selected 1,500 are balanced by construction: 225 sunny / 175 cloudy / 100 rainy per lot.
 
+**The crop set actually built (A5).** 450 frames per lot from the media on disk, chosen by `select_frames()` (45/35/20 weather quota, round-robin over days, frames with fewer than 25 trainable spots skipped): 1,350 frames over 34 / 28 / 33 days. Result: **75,534 crops**, 53,030 empty / 22,504 occupied, no `unknown`, plus a no-CLAHE copy with identical rows for E5. The class mix is the real one per lot — `pucpr` 76% empty, `ufpr04` 53%, `ufpr05` 67% — not artificially balanced.
+
 ## Layout on disk, and what `data_0 … data_12` are
 
 ```
