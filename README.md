@@ -65,9 +65,9 @@ Splits are made **by lot or by day, never randomly by image**. Consecutive frame
 | R2 | PUCPR | UFPR05 |
 | R3 | UFPR04 | PUCPR |
 | R4 | UFPR05 | PUCPR |
-| R5 (in-lot) | Early days of one lot | Later days of the same lot |
+| R5 (in-lot) | Early days of `pucpr` (first 70% of dates) | Later days of `pucpr` |
 
-R1–R4 are cross-lot tests and give the most honest numbers. R5 is easier, so expect higher accuracy — report both and explain the gap.
+R1–R4 are cross-lot tests and give the most honest numbers. R5 is easier, so expect higher accuracy — report both and explain the gap. R5 keeps whole days together and never splits a day across the boundary. The presets live in `data.RUNS`; `data.get_run(df, "R3")` calls the matching split. R5's later test days are also emptier than its training days (84.6% vs 72.8% empty), so compare its accuracy with the majority-class baseline rather than reading it alone.
 
 **Metrics:** accuracy, precision, recall, F1, confusion matrix, per-lot and per-weather breakdowns, and the average absolute error of the free-spot count per image.
 

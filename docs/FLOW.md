@@ -100,7 +100,7 @@ The frozen hand-off record — exact counts, SHA-256 fingerprints, a pandas-only
 
 **Feature matrix** — `X: (n_crops, n_features) float32`, one row per `crops.csv` row, same order. `y: (n_crops,) int8` with `1 = occupied`.
 
-**Splits** — `get_split(df, train_lots, test_lots)` returns `(train_df, test_df)`, never a row-level random split. R1–R5 are just presets of that call (lots, or early days vs later days); see [`WORK_SPLIT.md`](../WORK_SPLIT.md).
+**Splits** — `get_split(df, train_lots, test_lots)` returns `(train_df, test_df)` for R1–R4; `get_split(df, lot="pucpr", train_fraction=0.7)` sorts that lot's dates and trains on the first 70% of *whole days* for R5. Never a row-level random split. `data.RUNS` holds the five presets and `get_run(df, "R3")` dispatches to them. Both forms raise if an image would appear on both sides, and the split sizes are recorded in `results/tables/split_summary.csv`.
 
 **Model artefacts** — `results/models/<experiment>_<run>_<model>.pkl`, e.g. `E4_R1_svm.pkl`, so a row of the results table traces back to a file.
 
