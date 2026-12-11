@@ -57,13 +57,18 @@ Expected length: 340 values, or 341 with the blob area ratio.
 **3. The split function** — Dev A writes it, Dev B uses it:
 
 ```python
-def get_split(df, train_lots, test_lots) -> (train_df, test_df)
+def get_split(df, train_lots, test_lots) -> (train_df, test_df)       # R1-R4, by lot
+def get_split(df, *, lot, train_fraction=0.7) -> (train_df, test_df)  # R5, by day
 ```
+
+Presets: `data.RUNS` maps `R1`–`R5` to those arguments, and `data.get_run(df, name)` returns the pair. No image may appear on both sides; the function checks this and raises.
 
 **4. The evaluation function** — Dev A writes it, Dev B uses it:
 
 ```python
-def report(y_true, y_pred, name) -> dict   # accuracy, precision, recall, F1, plus saves the confusion matrix figure
+def report(y_true, y_pred, name, *, df=None) -> dict
+# core metrics + confusion figure; df adds by-lot/by-weather scores and the
+# per-image free-spot count error
 ```
 
 ---
@@ -88,8 +93,8 @@ Dev B can't compute features on crops that don't exist yet. To avoid waiting:
 | A4 | **Hand-off 1:** small sample table (~300 crops, one lot) to Dev B | **5 Dec** | A3 | Dev B has `crops.csv` + `crops/` for the sample | done |
 | A5 | Full sampling (~400–500 images per lot, spread over days and weather), CLAHE, save all crops, build `crops.csv`, class balance and weather tables | 5–7 Dec | A3 | All 3 lots present; no `unknown`; balance tables saved in `results/tables/` | done |
 | A6 | **Hand-off 2:** full `crops.csv` and crops folder to Dev B | **7 Dec** | A5 | Dev B confirms row count and lot distribution | done |
-| A7 | `get_split` for R1–R5 (cross-lot and by-day) | 7–8 Dec | A5 | No image appears in both train and test of any run; a unit check proves it | not started |
-| A8 | `evaluate.py`: metrics, confusion matrix, per-lot and per-weather breakdown, free-spot count error | 8–10 Dec | A7 | `report()` returns the metric dict and saves the figure; tested with the dummy predictor | not started |
+| A7 | `get_split` for R1–R5 (cross-lot and by-day) | 7–8 Dec | A5 | No image appears in both train and test of any run; a unit check proves it | done |
+| A8 | `evaluate.py`: metrics, confusion matrix, per-lot and per-weather breakdown, free-spot count error | 8–10 Dec | A7 | `report()` returns the metric dict and saves the figure; tested with the dummy predictor | done |
 | A9 | Full-image demo: predict per spot, green/red polygons, "Free: X / Total" | 10–12 Dec | A8 + model from B | 2–3 demo images produced with the real model | not started |
 | A10 | **Checkpoint review (13 Dec)**, then CNN extension on the same crops, splits and `report` function | 13–15 Dec | checkpoint passed | CNN results appear in the same experiment table | not started |
 | A11 | Report sections for the A half | 12–16 Dec | | Sections reviewed by Dev B | not started |

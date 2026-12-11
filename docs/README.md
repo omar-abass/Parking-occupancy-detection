@@ -31,10 +31,10 @@ What is actually built right now, versus what is a stub waiting for you.
 | Full crop table (A5) | `notebooks/02` Part 2b, `src/data.py` `select_frames()` | done: 450 frames/lot, 75,534 CLAHE crops, plus the E5 no-CLAHE copy |
 | Balance / weather tables | `results/tables/crops_full_*.csv` | done: 3 tables from the full table |
 | Hand-off 2 (A6) | `docs/HANDOFF.md`, `results/tables/crops_handoff.csv` | done: 75,534 rows per set, 450 images/lot, hashes and confirmation recorded |
-| Split definition (R1–R5) | `src/data.py` `get_split()` | stub |
+| Split definition (R1–R5) | `src/data.py` `get_split()` / `get_run()` | done: by-lot and by-day, presets in `RUNS`, image-level leak check; sizes in `results/tables/split_summary.csv` |
 | Features | `src/features.py` | stub |
 | Threshold baseline + SVM | `src/models.py` | stub |
-| Metrics | `src/evaluate.py` | stub |
+| Metrics | `src/evaluate.py` | done: `report()` writes the confusion figure, `metrics_<name>.csv` and the per-image `count_error_<name>.csv` |
 | Full-image demo | `src/demo.py` | stub |
 | CI (lint, tests, docs, notebooks) | `.github/workflows/ci.yml` | done, see [`06-ci.md`](06-ci.md) |
 
